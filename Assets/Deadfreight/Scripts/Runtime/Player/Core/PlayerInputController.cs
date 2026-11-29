@@ -20,6 +20,10 @@ namespace Deadfreight.Player
         private PlayerSeating _seat;
         private PlayerWeapon _weapon;
 
+        /// <summary>OWNER: the live actions, so the HUD can show what they're bound to. Null until spawned.</summary>
+        public InputAction InteractAction => _controls?.Gameplay.Interact;
+        public InputAction ThrowAction => _controls?.Gameplay.Throw;
+
         // ============================================================
         // LIFECYCLE
         // ============================================================
