@@ -44,7 +44,13 @@ namespace Deadfreight.Player
 
         public VehicleSeat CurrentSeat => _seat;
         public bool IsSeated => _seat != null;
-        public bool IsDriving => _seat != null && _seat.Role == VehicleSeat.SeatRole.Driver;
+        public bool IsDriving => Mode == PlayerMode.Driver;
+
+        /// <summary>What the player is doing, from the seat they're in. Works on every machine.</summary>
+        public PlayerMode Mode =>
+            _seat == null ? PlayerMode.OnFoot :
+            _seat.Role == VehicleSeat.SeatRole.Driver ? PlayerMode.Driver :
+            PlayerMode.Passenger;
 
         private void Awake()
         {

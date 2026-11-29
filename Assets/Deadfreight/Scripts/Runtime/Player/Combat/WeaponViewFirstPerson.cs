@@ -136,7 +136,8 @@ namespace Deadfreight.Player
                 _muzzleWorld.SetParent(_camera.transform, false);
             }
 
-            _weapon.SetModelMuzzle(_model.Muzzle, firstPerson: true, _muzzleWorld);
+            if (TryGetComponent(out PlayerWeaponFx fx))
+                fx.SetModelMuzzle(_model.Muzzle, firstPerson: true, _muzzleWorld);
             _weapon.Fired += OnFired;
         }
 

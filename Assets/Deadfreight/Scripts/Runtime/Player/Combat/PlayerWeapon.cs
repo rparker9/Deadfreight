@@ -3,40 +3,17 @@ using Unity.Netcode;
 using UnityEngine;
 using Random = UnityEngine.Random;
 using Deadfreight.Combat;
-using Deadfreight.Vehicles;
 using Deadfreight.Core;
 
 namespace Deadfreight.Player
 {
-    /// <summary>One hitscan result: client -> server (for damage) and server -> others (for FX).</summary>
-    public struct ShotHit : INetworkSerializable
-    {
-        public Vector3 Point;          // impact point, or the max-range end point on a miss
-        public Vector3 Normal;
-        public bool HitSurface;
-        public bool HitTarget;         // hit a Hitbox
-        public NetworkObjectReference Target;
-        public byte HitboxIndex;
-
-        public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
-        {
-            s.SerializeValue(ref Point);
-            s.SerializeValue(ref Normal);
-            s.SerializeValue(ref HitSurface);
-            s.SerializeValue(ref HitTarget);
-            if (HitTarget)
-            {
-                s.SerializeValue(ref Target);
-                s.SerializeValue(ref HitboxIndex);
-            }
-        }
-    }
-
     /// <summary>
     /// The player's gun. Lives on the Player prefab; input comes from PlayerInputController.
     ///
     /// Owner:  trigger -> predicted ammo/cooldown -> trace or spawn locally (instant feedback) -> RPC to server.
-    /// Server: checks sender, seat, origin, fire rate, ammo -> validates and applies damage -> RPC to others for FX.
+    /// Server: checks sender and seat here, then ShotValidator checks origin, fire rate, ammo and hits
+    ///         -> applies damage -> RPC to others so they see the shot.
+    /// Every machine raises the events below; PlayerWeaponFx and the views turn them into flashes, tracers and kick.
     ///
     /// Hitscan is "client-reported, server-validated", the same idea as PlayerInteractor's reach check:
     /// the shooter says what it hit and the server checks the claim is plausible (near the hitbox,
@@ -76,11 +53,7 @@ namespace Deadfreight.Player
         // ---- All machines ----
         private PlayerState _state;
         private PlayerSeating _seating;
-
-        // Muzzles of the spawned gun models (set by the views): yours in first person, the body's for others.
-        private Transform _viewMuzzle;
-        private Transform _viewMuzzleWorld;   // where your gun's muzzle appears in the world (see WeaponViewFirstPerson)
-        private Transform _bodyMuzzle;
+        private PlayerWeaponFx _fx;   // optional: without it, shots work but show no flash/tracer/impact
 
         // ---- Synced presentation state (owner writes; the views read it) ----
         private readonly NetworkVariable<bool> _aiming = new(
@@ -96,13 +69,19 @@ namespace Deadfreight.Player
         private bool _semiAutoLatched;
 
         // ---- Server ----
-        private int _serverAmmo;
-        private float _fireTokens;
-        private float _lastTokenTime;
-        private float _serverReloadEnd = -1f;
+        private ShotValidator _validator;
 
-        /// <summary>A shot was fired: on the owner when it fires, on everyone else when the server relays it. For kick/FX.</summary>
+        // ---- Events (for presentation: PlayerWeaponFx, the views, later the first-person arms) ----
+
+        /// <summary>A shot was fired (once per shot, not per pellet): on the owner when it fires,
+        /// on everyone else when the server relays it.</summary>
         public event Action Fired;
+
+        /// <summary>A hitscan shot's results, for tracers and impacts. Raised alongside Fired (before it).</summary>
+        public event Action<ShotHit[]> HitscanShot;
+
+        /// <summary>OWNER: a reload started. Everyone else can watch IsReloadingShown.</summary>
+        public event Action ReloadStarted;
 
         // ---- For the HUD (owner) ----
         public WeaponDefinition Weapon => weapon;
@@ -115,14 +94,17 @@ namespace Deadfreight.Player
         /// <summary>Reloading as everyone sees it: exact on the owner, synced for everyone else.</summary>
         public bool IsReloadingShown => IsOwner ? IsReloading : _reloading.Value;
 
-        /// <summary>Gun out: has a weapon, hands free, and not driving. Works on every machine.</summary>
+        /// <summary>The player's mode (on foot, driver, passenger). Seats are server-written, so this works everywhere.</summary>
+        private PlayerMode Mode => _seating != null ? _seating.Mode : PlayerMode.OnFoot;
+
+        /// <summary>Gun out: has a weapon, hands free, and a mode that allows shooting. Works on every machine.</summary>
         public bool IsArmed
         {
             get
             {
                 if (weapon == null) return false;
                 if (_state.HeldObject.Value.TryGet(out NetworkObject _)) return false;
-                if (_seating != null && _seating.IsDriving) return false;
+                if (!Mode.CanShoot()) return false;
                 return true;
             }
         }
@@ -135,6 +117,9 @@ namespace Deadfreight.Player
         {
             _state = GetComponent<PlayerState>();
             _seating = GetComponent<PlayerSeating>();
+            _fx = GetComponent<PlayerWeaponFx>();
+            if (_fx == null)
+                Debug.LogWarning($"{name}: no PlayerWeaponFx; shots will have no flash, tracers or impacts.", this);
             if (cameraController == null)
                 cameraController = GetComponent<PlayerCameraController>();
             if (eye == null)
@@ -147,11 +132,7 @@ namespace Deadfreight.Player
             _ammo = weapon.magazineSize;
 
             if (IsServer)
-            {
-                _serverAmmo = weapon.magazineSize;
-                _fireTokens = 1 + burstAllowance;
-                _lastTokenTime = Time.time;
-            }
+                _validator = new ShotValidator(weapon, originTolerance, hitTolerance, burstAllowance, Time.time);
         }
 
         private void Update()
@@ -198,30 +179,12 @@ namespace Deadfreight.Player
             if (_aiming.Value != value) _aiming.Value = value;
         }
 
-        /// <summary>Called by the views: the spawned gun model's muzzle (first person for you, body for others).</summary>
-        /// <param name="worldPoint">
-        /// First person only: a point that tracks where the muzzle appears in the world. Needed when the gun
-        /// is drawn by its own camera at the origin, so its real position isn't where you see it.
-        /// </param>
-        public void SetModelMuzzle(Transform modelMuzzle, bool firstPerson, Transform worldPoint = null)
-        {
-            if (modelMuzzle == null) return;
-            if (firstPerson)
-            {
-                _viewMuzzle = modelMuzzle;
-                _viewMuzzleWorld = worldPoint;
-            }
-            else
-            {
-                _bodyMuzzle = modelMuzzle;
-            }
-        }
-
         public void Reload()
         {
             if (!IsOwner || weapon == null || IsReloading || _ammo >= weapon.magazineSize) return;
             _reloadEndTime = Time.time + weapon.reloadTime;
             ReloadServerRpc();
+            ReloadStarted?.Invoke();
         }
 
         // ============================================================
@@ -241,7 +204,7 @@ namespace Deadfreight.Player
                 for (int i = 0; i < count; i++)
                     hits[i] = TraceHitscan(origin, ApplySpread(baseDir), vehicle);
 
-                PlayShotFx(hits);
+                HitscanShot?.Invoke(hits);
                 FireHitscanServerRpc(origin, hits);
             }
             else
@@ -254,7 +217,6 @@ namespace Deadfreight.Player
                     ProjectileSystem.Instance.Spawn(weapon, origin, dirs[i], hitMask, transform, vehicle,
                                                     OwnerClientId, authoritative: false, catchUp: 0f, visualStart);
                 }
-                PlayMuzzleFlash();
                 FireProjectileServerRpc(origin, dirs);
             }
 
@@ -319,7 +281,13 @@ namespace Deadfreight.Player
 
             Transform vehicle = SeatedVehicle();
             for (int i = 0; i < hits.Length; i++)
-                if (hits[i].HitTarget) ServerApplyHitscanDamage(origin, hits[i], vehicle);
+            {
+                if (!hits[i].HitTarget) continue;
+                if (!hits[i].Target.TryGet(out NetworkObject target) || !target.TryGetComponent(out Health health)) continue;
+                if (_validator.TryGetHitDamage(origin, hits[i], health, OwnerClientId,
+                                               lineOfSightBlockers, transform, vehicle, out DamageInfo damage))
+                    health.ApplyDamage(damage);
+            }
 
             ShotFxRpc(hits);
         }
@@ -347,72 +315,30 @@ namespace Deadfreight.Player
         [Rpc(SendTo.Server)]
         private void ReloadServerRpc(RpcParams rpcParams = default)
         {
-            if (rpcParams.Receive.SenderClientId != OwnerClientId || _serverReloadEnd >= 0f) return;
-            // 10% leniency so jitter doesn't reject the first shot after a reload.
-            _serverReloadEnd = Time.time + weapon.reloadTime * 0.9f;
+            if (_validator == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
+            _validator.BeginReload(Time.time);
         }
 
         // ============================================================
         // SERVER VALIDATION
         // ============================================================
 
+        /// <summary>Who may shoot is checked here; whether the shot is plausible is ShotValidator's job.</summary>
         private bool ServerValidateShot(ulong sender, Vector3 origin, int pelletCount)
         {
-            if (weapon == null || sender != OwnerClientId) return false;
-            if (_seating != null && _seating.IsDriving) return false;
-            if (pelletCount < 1 || pelletCount > weapon.pelletsPerShot) return false;
+            if (_validator == null || sender != OwnerClientId) return false;
+            if (!Mode.CanShoot()) return false;
 
-            // Written as !(a <= b) so NaN from a bad client fails the check.
-            if (!((origin - EyePosition).sqrMagnitude <= originTolerance * originTolerance)) return false;
-
-            // Finish a reload lazily, when the next shot arrives.
-            if (_serverReloadEnd >= 0f && Time.time >= _serverReloadEnd)
+            switch (_validator.CheckShot(origin, EyePosition, pelletCount, Time.time))
             {
-                _serverAmmo = weapon.magazineSize;
-                _serverReloadEnd = -1f;
+                case ShotValidator.Verdict.Accept:
+                    return true;
+                case ShotValidator.Verdict.RejectAndResync:
+                    SyncAmmoRpc(_validator.Ammo);
+                    return false;
+                default:
+                    return false;
             }
-
-            // Token bucket: refills at the weapon's fire rate, so bunched packets still pass.
-            _fireTokens = Mathf.Min(1 + burstAllowance,
-                                    _fireTokens + (Time.time - _lastTokenTime) / weapon.fireInterval);
-            _lastTokenTime = Time.time;
-
-            if (_serverReloadEnd >= 0f || _serverAmmo <= 0 || _fireTokens < 1f)
-            {
-                SyncAmmoRpc(_serverAmmo);
-                return false;
-            }
-
-            _fireTokens -= 1f;
-            _serverAmmo--;
-            return true;
-        }
-
-        private void ServerApplyHitscanDamage(Vector3 origin, in ShotHit hit, Transform vehicle)
-        {
-            if (!hit.Target.TryGet(out NetworkObject target) || !target.TryGetComponent(out Health health)) return;
-            if (!health.DamagedByPlayers || health.IsDead) return;
-            if (!health.TryGetHitbox(hit.HitboxIndex, out Hitbox hitbox)) return;
-
-            Vector3 toHit = hit.Point - origin;
-            float distance = toHit.magnitude;
-            if (!(distance >= 0.01f && distance <= weapon.range + hitTolerance)) return;   // also rejects NaN
-
-            // The shooter sees targets slightly in the past, so allow some slack around the hitbox.
-            Vector3 closest = hitbox.Collider.ClosestPoint(hit.Point);
-            if (!((closest - hit.Point).sqrMagnitude <= hitTolerance * hitTolerance)) return;
-
-            // No shooting through walls. Ignores us and our vehicle, since the eye is inside it.
-            Vector3 direction = toHit / distance;
-            if (ShotQuery.Cast(origin, direction, 0f, distance - 0.1f, lineOfSightBlockers, transform, vehicle, out _)) return;
-
-            health.ApplyDamage(new DamageInfo
-            {
-                Amount = weapon.DamageAt(distance) * hitbox.Multiplier,
-                Point = hit.Point,
-                Direction = direction,
-                AttackerClientId = OwnerClientId,
-            });
         }
 
         // ============================================================
@@ -423,7 +349,7 @@ namespace Deadfreight.Player
         [Rpc(SendTo.NotOwner)]
         private void ShotFxRpc(ShotHit[] hits)
         {
-            PlayShotFx(hits);
+            HitscanShot?.Invoke(hits);
             Fired?.Invoke();
         }
 
@@ -438,7 +364,6 @@ namespace Deadfreight.Player
                 ProjectileSystem.Instance.Spawn(weapon, origin, dirs[i], hitMask, transform, vehicle,
                                                 OwnerClientId, authoritative: false, catchUp, visualStart);
 
-            PlayMuzzleFlash();
             Fired?.Invoke();
         }
 
@@ -460,18 +385,8 @@ namespace Deadfreight.Player
             if (_reloading.Value != IsReloading) _reloading.Value = IsReloading;
         }
 
-        /// <summary>Where shots visually start: the first-person muzzle for the owner, the body's for everyone else.</summary>
-        private Vector3 MuzzlePosition
-        {
-            get
-            {
-                if (IsOwner && _viewMuzzleWorld != null) return _viewMuzzleWorld.position;
-                return MuzzleTransform != null ? MuzzleTransform.position : EyePosition;
-            }
-        }
-
-        /// <summary>The muzzle point this machine shows shots from (null until a gun model has spawned).</summary>
-        private Transform MuzzleTransform => IsOwner ? _viewMuzzle : _bodyMuzzle;
+        /// <summary>Where shots visually start on this machine (the muzzle you see), for projectile visuals.</summary>
+        private Vector3 MuzzlePosition => _fx != null ? _fx.MuzzlePosition : EyePosition;
 
         /// <summary>Where shots start: the eye. Exists on every machine (the view uses it to aim the body's gun).</summary>
         public Vector3 EyePosition => eye.Position;
@@ -482,45 +397,6 @@ namespace Deadfreight.Player
             if (!_state.IsSeated || !_state.SeatVehicle.Value.TryGet(out NetworkObject vehicle) || vehicle == null)
                 return null;
             return vehicle.transform;
-        }
-
-        private void PlayShotFx(ShotHit[] hits)
-        {
-            PlayMuzzleFlash();
-
-            Vector3 from = MuzzlePosition;
-            for (int i = 0; i < hits.Length; i++)
-            {
-                if (weapon.tracerPrefab != null)
-                    Instantiate(weapon.tracerPrefab).Init(from, hits[i].Point);
-
-                if (hits[i].HitSurface && weapon.impactPrefab != null)
-                    Destroy(Instantiate(weapon.impactPrefab, hits[i].Point, Quaternion.LookRotation(hits[i].Normal)), 3f);
-            }
-        }
-
-        /// <summary>
-        /// One flash per shot (not per pellet), parented to the muzzle so it points down the barrel
-        /// and stays on the gun while it plays. Make the flash prefab face +Z.
-        /// </summary>
-        private void PlayMuzzleFlash()
-        {
-            if (weapon.muzzleFlashPrefab == null) return;
-
-            Transform at = MuzzleTransform;
-            GameObject flash;
-            if (at != null)
-            {
-                flash = Instantiate(weapon.muzzleFlashPrefab, at.position, at.rotation, at);
-                // Same layer as the gun, so a first-person flash is drawn by the gun's own camera.
-                foreach (var t in flash.GetComponentsInChildren<Transform>(true))
-                    t.gameObject.layer = at.gameObject.layer;
-            }
-            else
-            {
-                flash = Instantiate(weapon.muzzleFlashPrefab, MuzzlePosition, Quaternion.LookRotation(transform.forward));
-            }
-            Destroy(flash, 3f);
         }
 
         private float HalfRttSeconds(ulong clientId)

@@ -1,16 +1,14 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Deadfreight.Combat;
 using Deadfreight.Core;
-using Deadfreight.Interaction;
-using Deadfreight.Vehicles;
 
 namespace Deadfreight.Player
 {
     /// <summary>
     /// OWNER-ONLY: The single source of input for the local player.
-    /// Each frame: look -> camera, E/Q -> interactor (or seat, while seated), LMB/R -> weapon, movement -> motor.
+    /// Each frame it reads one PlayerInputFrame, turns the camera, then hands the input to the current
+    /// PlayerMode (on foot, driver, passenger), which decides what each key does.
     /// </summary>
     [RequireComponent(typeof(PlayerMotor))]
     public sealed class PlayerInputController : NetworkBehaviour
@@ -72,57 +70,81 @@ namespace Deadfreight.Player
         {
             if (_controls == null) return;
 
-            var g = _controls.Gameplay;
+            // Read input once. Paused = no input at all, but every mode still runs, so the motor keeps
+            // applying gravity and deceleration, the trigger lets go, and the vehicle gets "no throttle".
             bool paused = GamePause.IsPaused;
-            bool seated = _seat != null && _seat.IsSeated;
+            PlayerInputFrame input = paused ? default : PlayerInputFrame.Read(_controls.Gameplay);
 
-            if (!paused)
+            // Camera first so the interaction raycast uses this frame's view.
+            if (!paused && _camera != null)
+                _camera.ApplyLook(input.Look, Time.deltaTime);
+
+            switch (_seat != null ? _seat.Mode : PlayerMode.OnFoot)
             {
-                // Camera first so the interaction raycast uses this frame's view.
-                if (_camera != null)
-                    _camera.ApplyLook(g.Look.ReadValue<Vector2>(), Time.deltaTime);
-
-                if (seated)
-                {
-                    if (g.Interact.triggered) _seat.RequestExit();
-                }
-                else if (_interactor != null)
-                {
-                    if (g.Interact.triggered) _interactor.RequestPrimaryAction();
-                    if (g.Throw.triggered) _interactor.RequestThrow();
-                }
+                case PlayerMode.OnFoot: UpdateOnFoot(input); break;
+                case PlayerMode.Driver: UpdateDriver(input); break;
+                case PlayerMode.Passenger: UpdatePassenger(input); break;
             }
-
-            // Shooting: not while paused, driving, carrying something, or sprinting. Passengers can shoot.
-            if (_weapon != null)
-            {
-                bool holding = _interactor != null && _interactor.CanThrow;
-                bool canShoot = !paused && !(seated && _seat.IsDriving) && !holding && !_motor.IsSprinting;
-                _weapon.SetTrigger(canShoot && g.Fire.IsPressed());
-                if (canShoot && g.Reload.triggered) _weapon.Reload();
-                _weapon.SetAiming(canShoot && g.Aim.IsPressed());
-            }
-
-            // Seated: WASD drives (if driver), Space brakes, Shift (Sprint) is the handbrake. The motor just publishes aim.
-            if (seated && _seat.IsDriving)
-            {
-                Vector2 drive = paused ? Vector2.zero : g.Move.ReadValue<Vector2>();
-                _seat.SetDriverInput(drive.y, drive.x, !paused && g.Jump.IsPressed(), !paused && g.Sprint.IsPressed());
-            }
-
-            // Keep moving the motor while paused (with no input) so gravity
-            // and deceleration still apply and remote players stop animating.
-            bool canMove = !paused && !seated;
-            Vector2 move = canMove ? g.Move.ReadValue<Vector2>() : Vector2.zero;
-            bool jump = canMove && g.Jump.IsPressed();
-            bool run = canMove && g.Sprint.IsPressed();   // Shift: run; held while moving forward, becomes sprint
-            bool crouch = canMove && g.Crouch.IsPressed();
-
-            float yaw = _camera != null ? _camera.WorldYaw : transform.eulerAngles.y;
-            float pitch = _camera != null ? _camera.PitchDegrees : 0f;
-
-            _motor.Move(move, yaw, pitch, jump, run, crouch, Time.deltaTime);
         }
+
+        // ============================================================
+        // MODES
+        // ============================================================
+
+        /// <summary>Walk, use and carry things, shoot (not while carrying or sprinting).</summary>
+        private void UpdateOnFoot(in PlayerInputFrame input)
+        {
+            if (_interactor != null)
+            {
+                if (input.Interact) _interactor.RequestPrimaryAction();
+                if (input.Throw) _interactor.RequestThrow();
+            }
+
+            bool carrying = _interactor != null && _interactor.CanThrow;
+            UpdateWeapon(input, allowed: !carrying && !_motor.IsSprinting);
+
+            // Shift: run; held while moving forward, becomes sprint
+            _motor.Move(input.Move, Yaw, Pitch, input.Jump, input.Run, input.Crouch, Time.deltaTime);
+        }
+
+        /// <summary>WASD drives, Space brakes, Shift is the handbrake (and free look). E gets out. No shooting.</summary>
+        private void UpdateDriver(in PlayerInputFrame input)
+        {
+            if (input.Interact) _seat.RequestExit();
+            _seat.SetDriverInput(input.Move.y, input.Move.x, input.Jump, input.Run);
+            UpdateWeapon(input, allowed: false);
+            StandStill();
+        }
+
+        /// <summary>Look and shoot from the seat. E gets out.</summary>
+        private void UpdatePassenger(in PlayerInputFrame input)
+        {
+            if (input.Interact) _seat.RequestExit();
+            UpdateWeapon(input, allowed: true);
+            StandStill();
+        }
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+
+        /// <summary>
+        /// Called in every mode, so the trigger and aim always let go when shooting stops being allowed.
+        /// </summary>
+        private void UpdateWeapon(in PlayerInputFrame input, bool allowed)
+        {
+            if (_weapon == null) return;
+            _weapon.SetTrigger(allowed && input.Fire);
+            if (allowed && input.Reload) _weapon.Reload();
+            _weapon.SetAiming(allowed && input.Aim);
+        }
+
+        /// <summary>Seated: no movement, but the motor still runs so it keeps publishing aim.</summary>
+        private void StandStill() =>
+            _motor.Move(Vector2.zero, Yaw, Pitch, false, false, false, Time.deltaTime);
+
+        private float Yaw => _camera != null ? _camera.WorldYaw : transform.eulerAngles.y;
+        private float Pitch => _camera != null ? _camera.PitchDegrees : 0f;
 
         // ============================================================
         // PAUSE

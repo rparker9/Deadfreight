@@ -1,0 +1,119 @@
+using UnityEngine;
+using Deadfreight.Combat;
+
+namespace Deadfreight.Player
+{
+    /// <summary>
+    /// What a shot looks like: muzzle flash, tracers and impact effects. Runs on every machine.
+    /// Driven by PlayerWeapon's events; nothing here affects where shots go or what they hit.
+    ///
+    /// Also tracks the spawned gun models' muzzles (the views report them), so it knows where shots
+    /// appear to come from: your first-person gun for you, the body's gun for everyone else.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(PlayerWeapon))]
+    public sealed class PlayerWeaponFx : MonoBehaviour
+    {
+        private PlayerWeapon _weapon;
+
+        private Transform _viewMuzzle;
+        private Transform _viewMuzzleWorld;   // where your gun's muzzle appears in the world (see WeaponViewFirstPerson)
+        private Transform _bodyMuzzle;
+
+        private void Awake() => _weapon = GetComponent<PlayerWeapon>();
+
+        private void OnEnable()
+        {
+            _weapon.Fired += OnFired;
+            _weapon.HitscanShot += OnHitscanShot;
+        }
+
+        private void OnDisable()
+        {
+            _weapon.Fired -= OnFired;
+            _weapon.HitscanShot -= OnHitscanShot;
+        }
+
+        // ============================================================
+        // MUZZLES (reported by the views)
+        // ============================================================
+
+        /// <summary>Called by the views: the spawned gun model's muzzle (first person for you, body for others).</summary>
+        /// <param name="worldPoint">
+        /// First person only: a point that tracks where the muzzle appears in the world. Needed when the gun
+        /// is drawn by its own camera at the origin, so its real position isn't where you see it.
+        /// </param>
+        public void SetModelMuzzle(Transform modelMuzzle, bool firstPerson, Transform worldPoint = null)
+        {
+            if (modelMuzzle == null) return;
+            if (firstPerson)
+            {
+                _viewMuzzle = modelMuzzle;
+                _viewMuzzleWorld = worldPoint;
+            }
+            else
+            {
+                _bodyMuzzle = modelMuzzle;
+            }
+        }
+
+        /// <summary>Where shots visually start on this machine. Falls back to the eye before a gun has spawned.</summary>
+        public Vector3 MuzzlePosition
+        {
+            get
+            {
+                if (_weapon.IsOwner && _viewMuzzleWorld != null) return _viewMuzzleWorld.position;
+                return MuzzleTransform != null ? MuzzleTransform.position : _weapon.EyePosition;
+            }
+        }
+
+        /// <summary>The muzzle point this machine shows shots from (null until a gun model has spawned).</summary>
+        private Transform MuzzleTransform => _weapon.IsOwner ? _viewMuzzle : _bodyMuzzle;
+
+        // ============================================================
+        // EFFECTS
+        // ============================================================
+
+        private void OnFired() => PlayMuzzleFlash();
+
+        private void OnHitscanShot(ShotHit[] hits)
+        {
+            WeaponDefinition def = _weapon.Weapon;
+            Vector3 from = MuzzlePosition;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (def.tracerPrefab != null)
+                    Instantiate(def.tracerPrefab).Init(from, hits[i].Point);
+
+                if (hits[i].HitSurface && def.impactPrefab != null)
+                    Destroy(Instantiate(def.impactPrefab, hits[i].Point, Quaternion.LookRotation(hits[i].Normal)), 3f);
+            }
+        }
+
+        /// <summary>
+        /// One flash per shot (not per pellet), parented to the muzzle so it points down the barrel
+        /// and stays on the gun while it plays. Make the flash prefab face +Z.
+        /// </summary>
+        private void PlayMuzzleFlash()
+        {
+            GameObject prefab = _weapon.Weapon != null ? _weapon.Weapon.muzzleFlashPrefab : null;
+            if (prefab == null) return;
+
+            Transform at = MuzzleTransform;
+            GameObject flash;
+            if (at != null)
+            {
+                flash = Instantiate(prefab, at.position, at.rotation, at);
+                // Same layer as the gun, so a first-person flash is drawn by the gun's own camera.
+                foreach (var t in flash.GetComponentsInChildren<Transform>(true))
+                    t.gameObject.layer = at.gameObject.layer;
+            }
+            else
+            {
+                flash = Instantiate(prefab, MuzzlePosition, Quaternion.LookRotation(transform.forward));
+            }
+            Destroy(flash, 3f);
+        }
+    }
+}

@@ -98,7 +98,8 @@ namespace Deadfreight.Player
 
             _model = WeaponModel.Spawn(def.modelPrefab, handSocket, castShadows: true);
             _model.SetVisible(false);
-            _weapon.SetModelMuzzle(_model.Muzzle, firstPerson: false);
+            if (TryGetComponent(out PlayerWeaponFx fx))
+                fx.SetModelMuzzle(_model.Muzzle, firstPerson: false);
 
             // The gun's root is at the socket, so the left grip's pose relative to the socket never changes.
             if (leftHandTarget != null && _model.LeftHandGrip != null)

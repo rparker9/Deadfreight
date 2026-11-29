@@ -241,6 +241,7 @@ GameObject:
   - component: {fileID: 1260412740578818392}
   - component: {fileID: 2878772368533645448}
   - component: {fileID: 6231915079640232089}
+  - component: {fileID: 1275136076742149325}
   - component: {fileID: 6428641384384903603}
   - component: {fileID: 7886827492958305645}
   - component: {fileID: 6099964804004369006}
@@ -323,7 +324,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1442470873
+  GlobalObjectIdHash: 1484902325
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -601,6 +602,18 @@ MonoBehaviour:
   originTolerance: 3
   hitTolerance: 1.5
   burstAllowance: 2
+--- !u!114 &1275136076742149325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f00394dee6cd96488f286611c5f3ce5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.PlayerWeaponFx
 --- !u!114 &6428641384384903603
 MonoBehaviour:
   m_ObjectHideFlags: 0
