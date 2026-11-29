@@ -39,6 +39,9 @@ namespace Deadfreight.Combat
         [Header("Ammo")]
         [Min(1)] public int magazineSize = 8;
         [Unit("s")][Min(0f)] public float reloadTime = 1.5f;
+        
+        [Tooltip("Time to bring the gun up after putting it away (e.g. dropping what you carried). " +"No firing, aiming or reloading until it's up. Match the arms' Draw clip length.")]
+        [Unit("s")][Min(0f)] public float drawTime = 0.5f;
 
         [Header("Damage")]
         [Min(0f)] public float damage = 25f;
@@ -46,6 +49,11 @@ namespace Deadfreight.Combat
         [Unit("m")][Min(0.1f)] public float range = 100f;
         [Tooltip("Hitscan only. X = distance / range (0..1), Y = damage multiplier")]
         public AnimationCurve falloff = AnimationCurve.Constant(0f, 1f, 1f);
+
+        [Header("Impact")]
+        [Tooltip("Shove on physics objects (pickups, vehicles) per pellet or projectile, in N·s. " +
+                 "Speed change = impulse / mass: 4 moves a 2 kg crate 2 m/s, a 450 kg wagon about 1 cm/s.")]
+        [Unit("N·s")][Min(0f)] public float impactImpulse = 4f;
 
         [Header("Projectile")]
         [Unit("m/s")][Min(0.1f)] public float projectileSpeed = 60f;

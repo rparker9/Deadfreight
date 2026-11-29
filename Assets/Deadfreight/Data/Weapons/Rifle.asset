@@ -21,6 +21,7 @@ MonoBehaviour:
   recoilYaw: 0.8
   magazineSize: 8
   reloadTime: 3.292
+  drawTime: 0.79
   damage: 60
   range: 120
   falloff:
@@ -47,6 +48,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  impactImpulse: 4
   projectileSpeed: 60
   gravityScale: 1
   projectileRadius: 0.05

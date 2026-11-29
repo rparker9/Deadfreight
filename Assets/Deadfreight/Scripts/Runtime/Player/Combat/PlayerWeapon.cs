@@ -68,6 +68,8 @@ namespace Deadfreight.Player
         private bool _triggerHeld;
         private bool _semiAutoLatched;
         private float _aimStartTime = float.NegativeInfinity;
+        private bool _wasArmed;
+        private float _drawEndTime = float.NegativeInfinity;
 
         // ---- Server ----
         private ShotValidator _validator;
@@ -91,6 +93,9 @@ namespace Deadfreight.Player
 
         /// <summary>OWNER: still raising the gun to aim (blocks firing). Lasts the weapon's ADS Time.</summary>
         public bool IsRaisingToAim => _aiming.Value && Time.time < _aimStartTime + weapon.adsTime;
+
+        /// <summary>OWNER: bringing the gun back up after it was put away (blocks firing, aiming, reloading).</summary>
+        public bool IsDrawing => Time.time < _drawEndTime;
 
         // ---- For the views (all machines) ----
         /// <summary>Aiming down sights (synced).</summary>
@@ -144,9 +149,14 @@ namespace Deadfreight.Player
             if (!IsOwner || weapon == null) return;
             PublishViewState();
 
+            bool armed = IsArmed;
+            if (armed && !_wasArmed) _drawEndTime = Time.time + weapon.drawTime;
+            _wasArmed = armed;
+
             if (IsReloading && Time.time >= _reloadEndTime)
             {
                 _ammo = weapon.magazineSize;
+                _wasArmed = IsArmed;
                 _reloadEndTime = -1f;
             }
 
@@ -156,7 +166,7 @@ namespace Deadfreight.Player
                 return;
             }
 
-            if (_semiAutoLatched || IsReloading || IsRaisingToAim || Time.time < _nextFireTime) 
+            if (_semiAutoLatched || IsReloading || IsRaisingToAim || IsDrawing || Time.time < _nextFireTime)
                 return;
 
             if (_ammo <= 0)
@@ -182,7 +192,7 @@ namespace Deadfreight.Player
         {
             if (!IsOwner) 
                 return;
-            bool value = aiming && IsArmed;
+            bool value = aiming && IsArmed && !IsDrawing && !IsReloading;
 
             if (_aiming.Value == value) 
                 return;
@@ -193,7 +203,7 @@ namespace Deadfreight.Player
 
         public void Reload()
         {
-            if (!IsOwner || weapon == null || IsReloading || _ammo >= weapon.magazineSize) return;
+            if (!IsOwner || weapon == null || IsReloading || IsDrawing || _ammo >= weapon.magazineSize) return;
             _reloadEndTime = Time.time + weapon.reloadTime;
             ReloadServerRpc();
             ReloadStarted?.Invoke();
@@ -301,7 +311,29 @@ namespace Deadfreight.Player
                     health.ApplyDamage(damage);
             }
 
+            ServerPushHitBodies(origin, hits, vehicle);
             ShotFxRpc(hits);
+        }
+
+        /// <summary>
+        /// Shove whatever physics objects the shot hit. Re-casts on the server toward each reported point, so it
+        /// pushes what's actually there (ignoring us and our vehicle), not whatever the client claims it hit.
+        /// </summary>
+        private void ServerPushHitBodies(Vector3 origin, ShotHit[] hits, Transform vehicle)
+        {
+            if (weapon.impactImpulse <= 0f) return;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (!hits[i].HitSurface) continue;
+                Vector3 toPoint = hits[i].Point - origin;
+                float distance = toPoint.magnitude;
+                if (!(distance > 0.01f)) continue;   // also rejects NaN
+                Vector3 direction = toPoint / distance;
+
+                if (ShotQuery.Cast(origin, direction, 0f, distance + 0.1f, hitMask, transform, vehicle, out RaycastHit hit))
+                    ImpactPhysics.Push(hit.collider, hit.point, direction, weapon.impactImpulse);
+            }
         }
 
         [Rpc(SendTo.Server)]

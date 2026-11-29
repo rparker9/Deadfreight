@@ -17,10 +17,11 @@ MonoBehaviour:
   fireInterval: 0.2
   pelletsPerShot: 1
   spreadDegrees: 0.8
-  recoilPitch: 2
-  recoilYaw: 0.6
+  recoilPitch: 4
+  recoilYaw: 0.75
   magazineSize: 7
   reloadTime: 1.5
+  drawTime: 0.458
   damage: 34
   range: 50
   falloff:
@@ -47,6 +48,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  impactImpulse: 5
   projectileSpeed: 60
   gravityScale: 1
   projectileRadius: 0.05
@@ -58,7 +60,7 @@ MonoBehaviour:
   armsGripPosition: {x: -0.01, y: 0.04, z: 0}
   armsGripRotation: {x: 0, y: -90, z: 0}
   adsTime: 0.15
-  adsFovMultiplier: 0.9
+  adsFovMultiplier: 0.75
   adsSteadiness: 0.4
   holdType: 1
   bodyReloadClipLength: 1.5

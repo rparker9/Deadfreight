@@ -50,6 +50,7 @@ namespace Deadfreight.Combat
         private readonly List<Projectile> _active = new();
         private readonly Collider[] _overlap = new Collider[64];
         private readonly HashSet<Health> _damaged = new();
+        private readonly HashSet<Rigidbody> _pushed = new();
 
         public void Spawn(WeaponDefinition def, Vector3 origin, Vector3 direction, int mask,
                           Transform ignoreShooter, Transform ignoreVehicle, ulong attackerClientId, bool authoritative,
@@ -141,6 +142,8 @@ namespace Deadfreight.Combat
 
             if (p.Def.explosionRadius <= 0f)
             {
+                ImpactPhysics.Push(hit.collider, hit.point, direction, p.Def.impactImpulse);
+
                 if (hit.collider.TryGetComponent(out Hitbox hitbox) && hitbox.Owner != null && hitbox.Owner.DamagedByPlayers)
                 {
                     hitbox.Owner.ApplyDamage(new DamageInfo
@@ -158,9 +161,15 @@ namespace Deadfreight.Combat
             float radius = p.Def.explosionRadius;
             int count = Physics.OverlapSphereNonAlloc(hit.point, radius, _overlap, p.Mask, QueryTriggerInteraction.Ignore);
             _damaged.Clear();
+            _pushed.Clear();
 
             for (int i = 0; i < count; i++)
             {
+                // Shove each physics object once (skips kinematic bodies, like ImpactPhysics.Push).
+                Rigidbody rb = _overlap[i].attachedRigidbody;
+                if (rb != null && !rb.isKinematic && p.Def.impactImpulse > 0f && _pushed.Add(rb))
+                    rb.AddExplosionForce(p.Def.impactImpulse, hit.point, radius, 0.3f, ForceMode.Impulse);
+
                 if (!_overlap[i].TryGetComponent(out Hitbox hitbox) || hitbox.Owner == null) continue;
                 Health health = hitbox.Owner;
                 if (!health.DamagedByPlayers || !_damaged.Add(health)) continue;
