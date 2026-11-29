@@ -84,10 +84,9 @@ namespace Deadfreight.Player
         private readonly RaycastHit[] _hits = new RaycastHit[16];
 
         // Public API for other systems (input, motor)
-        public float YawDegrees => _yaw;
         public float PitchDegrees => _pitch;
 
-        /// <summary>Actual world-space heading of the view (differs from YawDegrees while seated).</summary>
+        /// <summary>Actual world-space heading of the view (differs from the look yaw while seated).</summary>
         public float WorldYaw => yawPivot != null ? yawPivot.eulerAngles.y : _yaw;
         public Camera Camera => playerCamera;
 
@@ -340,8 +339,6 @@ namespace Deadfreight.Player
             _thirdPerson = false;
         }
 
-        public bool IsThirdPerson => _thirdPerson;
-
         // ============================================================
         // CAMERA PLACEMENT (owner, every frame)
         // ============================================================
@@ -441,23 +438,6 @@ namespace Deadfreight.Player
                 return yawPivot.forward;
 
             return transform.forward;
-        }
-
-        /// <summary>
-        /// Get camera position (for audio listener positioning, etc.)
-        /// </summary>
-        public Vector3 GetCameraPosition()
-        {
-            if (playerCamera != null)
-                return playerCamera.transform.position;
-
-            if (pitchPivot != null)
-                return pitchPivot.position;
-
-            if (yawPivot != null)
-                return yawPivot.position;
-
-            return transform.position;
         }
 
         /// <summary>

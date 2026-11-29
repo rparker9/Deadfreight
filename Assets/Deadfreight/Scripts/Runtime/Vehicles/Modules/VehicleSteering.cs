@@ -22,7 +22,6 @@ namespace Deadfreight.Vehicles
         [Unit("m/s")][SerializeField] private float highSpeed = 16f;
 
         public override int Order => VehicleModuleOrder.Steering;
-        public float MaxSteerAngle => maxSteerAngle;
 
         public override void Simulate(in VehicleControls controls, ref VehicleNetState state, float dt)
         {

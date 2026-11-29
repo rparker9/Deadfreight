@@ -46,7 +46,6 @@ namespace Deadfreight.Vehicles
         public float Load { get; private set; }
         /// <summary>Surface under the wheel (null = default).</summary>
         public GroundSurface Surface { get; private set; }
-        public float Radius => profile != null ? profile.radius : 0f;
 
         // ---- Debug (server, last physics step) ----
         public float LastSideForce { get; private set; }

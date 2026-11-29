@@ -21,8 +21,6 @@ namespace Deadfreight.Vehicles
 
         /// <summary>Throttle applied, every wheel on the ground, but barely moving (e.g. mud).</summary>
         public bool IsStuck;
-
-        public bool IsAirborne => WheelCount > 0 && WheelsGrounded == 0;
     }
 
     /// <summary>A collision hard enough to report (see Vehicle.Impacted).</summary>

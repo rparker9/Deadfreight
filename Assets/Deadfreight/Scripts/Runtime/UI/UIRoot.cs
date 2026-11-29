@@ -11,8 +11,6 @@ namespace Deadfreight.UI
         [SerializeField] private GameObject _pauseCanvas;
         [SerializeField] private GameObject _connectingOverlay;
 
-        public bool IsInGame => _hudCanvas != null && _hudCanvas.activeSelf;
-
         private void Awake()
         {
             // Fail fast (editor-time wiring is now required).

@@ -64,8 +64,7 @@ namespace Deadfreight.Combat
         public WeaponModel modelPrefab;
 
         [Header("View: First-Person Arms")]
-        [Tooltip("Animator Controller (or Override Controller) for the first-person arms holding this gun. " +
-                 "Empty = no arms: the gun is posed by code using the First Person settings below.")]
+        [Tooltip("Animator Controller (or Override Controller) for the first-person arms holding this gun. Required.")]
         public RuntimeAnimatorController armsAnimations;
         [Tooltip("The gun's handle relative to the arms' hand_item_r bone. Tune it in Play Mode; " +
                  "changes to this asset are kept when you stop.")]
@@ -74,16 +73,12 @@ namespace Deadfreight.Combat
                  "so (0, -90, 0) points the barrel where the hand points.")]
         [Unit("°")] public Vector3 armsGripRotation = new(0f, -90f, 0f);
 
-        [Header("View: First Person (no arms)")]
-        [Tooltip("Where the gun's handle sits relative to the camera when not aiming (right, up, forward)")]
-        [Unit("m")] public Vector3 hipPosition = new(0.18f, -0.16f, 0.4f);
-        [Tooltip("No arms only: how far in front of the eye the sight sits when aiming down sights")]
-        [Unit("m")][Min(0.05f)] public float adsDistance = 0.25f;
-        [Tooltip("How long the zoom (and, without arms, the move to the sight) takes")]
+        [Header("View: First Person")]
+        [Tooltip("How long the aiming zoom takes")]
         [Unit("s")][Min(0.01f)] public float adsTime = 0.18f;
         [Tooltip("Camera field of view while aiming, as a fraction of normal")]
         [Range(0.3f, 1f)] public float adsFovMultiplier = 0.8f;
-        [Tooltip("Sway and bob while aiming, as a fraction of normal")]
+        [Tooltip("Sway while aiming, as a fraction of normal")]
         [Range(0f, 1f)] public float adsSteadiness = 0.3f;
 
         [Header("View: Third Person (body animation)")]
@@ -94,29 +89,19 @@ namespace Deadfreight.Combat
         [Tooltip("Small extra offset on the body's aim (pitch down, yaw right). Normally 0: the body lines the barrel up on its own.")]
         [Unit("°")] public Vector2 bodyAimCorrection = Vector2.zero;
 
-        [Header("View: Kick")]
-        [Tooltip("First person without arms: gun slides back (with arms, the Fire clip kicks)")]
-        [Unit("m")] public float kickBack = 0.04f;
-        [Tooltip("First person without arms: gun tips up. Third person: the upper body tips up by this much.")]
+        [Header("View: Kick (third person)")]
+        [Tooltip("The upper body tips up by this much per shot (first person: the arms' Fire clip kicks)")]
         [Unit("°")] public float kickUp = 4f;
-        [Tooltip("How fast the gun moves into a kick")]
+        [Tooltip("How fast the body moves into a kick")]
         public float kickSnappiness = 30f;
-        [Tooltip("How fast the gun settles back")]
+        [Tooltip("How fast it settles back")]
         public float kickReturnSpeed = 10f;
 
-        [Header("View: Sway and Bob (first person)")]
+        [Header("View: Sway (first person)")]
         [Tooltip("Degrees of lag per degree/second of turning")]
         public float swayAmount = 0.015f;
         [Unit("°")] public float swayMax = 4f;
         public float swaySmoothing = 10f;
-        [Tooltip("No arms only: how much this gun bobs, as a multiple of the walk/run/sprint bob on " +
-                 "WeaponViewFirstPerson (with arms, the walk and run clips bob)")]
-        [Min(0f)] public float bobScale = 1f;
-
-        [Header("View: Lowered (first person reload and sprint, no arms)")]
-        [Tooltip("No arms only: the gun tips down and drops while reloading or sprinting")]
-        [Unit("°")] public float lowerAngle = 35f;
-        [Unit("m")] public float lowerDrop = 0.12f;
 
         [Header("FX (cosmetic, local only)")]
         public Tracer tracerPrefab;

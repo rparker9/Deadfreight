@@ -37,7 +37,7 @@ namespace Deadfreight.Player
 
         /// <summary>
         /// Speed as a gait: 0 at rest, 1 at walk speed, 2 at run speed, 3 at sprint speed (linear in between).
-        /// Shared by the body animation and the first-person gun bob so they agree on what "running" is.
+        /// Shared by the body animation and the first-person arms' walk/run blend so they agree on what "running" is.
         /// </summary>
         public float Gait(float speed)
         {

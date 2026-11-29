@@ -25,9 +25,6 @@ namespace Deadfreight.Level
         /// <summary>Metres from the first cell to the last, south to north.</summary>
         public float SizeZ => (CellsY - 1) * CellSize;
 
-        /// <summary>World (x, z) of a cell.</summary>
-        public Vector2 CellToWorld(Vector2 cell) => cell * CellSize;
-
         /// <summary>The (fractional) cell at a world (x, z).</summary>
         public Vector2 WorldToCell(Vector2 world) => world / CellSize;
     }

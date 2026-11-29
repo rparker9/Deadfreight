@@ -39,7 +39,6 @@ namespace Deadfreight.Player
         // ---- Helpers ----
         public Vector3 AimDirection => Quaternion.Euler(AimPitch.Value, AimYaw.Value, 0f) * Vector3.forward;
         public Quaternion BodyRotation => Quaternion.Euler(0f, AimYaw.Value, 0f);
-        public bool IsMoving => MoveInput.Value.sqrMagnitude > 0.01f;
         public bool IsSeated => SeatIndex.Value >= 0;
 
         // ---- ISeatOccupant (Vehicles writes and reads the seat through this) ----

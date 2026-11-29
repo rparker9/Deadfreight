@@ -13,22 +13,14 @@ namespace Deadfreight.Combat
     /// </summary>
     public sealed class WeaponModel : MonoBehaviour
     {
-        [Tooltip("Where your eye goes when aiming down sights (rear sight, on the barrel line)")]
-        [SerializeField] private Transform sight;
         [Tooltip("End of the barrel: tracers and projectiles start here")]
         [SerializeField] private Transform muzzle;
         [Tooltip("Third person: the left hand is IK'd here (fore-end). Rotate it so the left palm wraps the gun. " +
                  "Leave empty for one-handed guns.")]
         [SerializeField] private Transform leftHandGrip;
 
-        public Transform Sight => sight;
         public Transform Muzzle => muzzle;
         public Transform LeftHandGrip => leftHandGrip;
-
-        /// <summary>Root -> sight, in the gun's own space (metres).</summary>
-        public Vector3 SightOffset => sight != null
-            ? Quaternion.Inverse(transform.rotation) * (sight.position - transform.position)
-            : Vector3.zero;
 
         /// <summary>Spawn a copy under a parent, zeroed, with colliders off.</summary>
         public static WeaponModel Spawn(WeaponModel prefab, Transform parent, bool castShadows)

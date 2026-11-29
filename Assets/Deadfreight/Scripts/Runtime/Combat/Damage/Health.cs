@@ -29,7 +29,6 @@ namespace Deadfreight.Combat
 
         private Hitbox[] _hitboxes;
 
-        public float Current => _current.Value;
         public float Max => maxHealth;
         public bool IsDead => IsSpawned && _current.Value <= 0f;
         public bool DamagedByPlayers => damagedByPlayers;

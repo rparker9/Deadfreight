@@ -74,7 +74,6 @@ namespace Deadfreight.Vehicles
         /// </summary>
         public float MassPerWheel => _rb.mass / Mathf.Max(1, _wheels.Count);
         public float ForwardSpeed => Vector3.Dot(_rb.linearVelocity, transform.forward);
-        public bool HasControlSource => _controlSource != null;
 
         private readonly NetworkVariable<VehicleNetState> _netState = new(
             default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);

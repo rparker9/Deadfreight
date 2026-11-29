@@ -25,8 +25,6 @@ namespace Deadfreight.Vehicles
         private Vehicle _vehicle;
         private VehicleControls _driverControls;
 
-        public int SeatCount => seats.Length;
-
         protected override string DefaultVerb => "Board";
         public VehicleSeat GetSeat(int index) => index >= 0 && index < seats.Length ? seats[index] : null;
 
