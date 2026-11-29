@@ -73,6 +73,10 @@ namespace Deadfreight.Player
         private Vector3 _firstPersonLocalPos;
         private Quaternion _firstPersonLocalRot;
 
+        // Cosmetic first-person offset (head bob, landing dip), see SetViewOffset
+        private Vector3 _viewOffset;
+        private Quaternion _viewTilt = Quaternion.identity;
+
         // Third-person pose for this frame (set by SetThirdPerson every LateUpdate)
         private Vector3 _thirdPersonPos;
         private Quaternion _thirdPersonRot;
@@ -357,11 +361,11 @@ namespace Deadfreight.Player
             Transform cam = playerCamera.transform;
             bool blending = _blendProgress < 1f;
 
-            // First person, settled: just sit at the normal local pose under the pitch pivot.
+            // First person, settled: the normal local pose under the pitch pivot, plus the view offset.
             if (!_thirdPerson && !blending)
             {
-                cam.localPosition = _firstPersonLocalPos;
-                cam.localRotation = _firstPersonLocalRot;
+                cam.localPosition = FirstPersonLocalPosition;
+                cam.localRotation = _firstPersonLocalRot * _viewTilt;
                 return;
             }
 
@@ -376,8 +380,8 @@ namespace Deadfreight.Player
             else
             {
                 Transform parent = cam.parent;
-                targetPos = parent.TransformPoint(_firstPersonLocalPos);
-                targetRot = parent.rotation * _firstPersonLocalRot;
+                targetPos = parent.TransformPoint(FirstPersonLocalPosition);
+                targetRot = parent.rotation * _firstPersonLocalRot * _viewTilt;
             }
 
             if (blending)
@@ -390,6 +394,22 @@ namespace Deadfreight.Player
 
             cam.SetPositionAndRotation(targetPos, targetRot);
         }
+
+        /// <summary>
+        /// OWNER: a cosmetic first-person offset, set every frame before LateUpdate (PlayerHeadBob).
+        /// Position is in the yaw pivot's space, so "down" stays down when you look up or down;
+        /// tilt is pitch, yaw, roll in degrees. Ignored in third person. Moves only the camera, never the
+        /// EyePoint, so shots and reach don't change.
+        /// </summary>
+        public void SetViewOffset(Vector3 position, Vector3 tiltDegrees)
+        {
+            _viewOffset = position;
+            _viewTilt = Quaternion.Euler(tiltDegrees);
+        }
+
+        /// <summary>The camera's first-person local position, plus the view offset turned into the pitch pivot's space.</summary>
+        private Vector3 FirstPersonLocalPosition =>
+            _firstPersonLocalPos + (pitchPivot != null ? Quaternion.Inverse(pitchPivot.localRotation) : Quaternion.identity) * _viewOffset;
 
         /// <summary>Start blending from wherever the camera is right now.</summary>
         private void BeginViewBlend()

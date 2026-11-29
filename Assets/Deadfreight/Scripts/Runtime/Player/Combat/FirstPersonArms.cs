@@ -96,10 +96,11 @@ namespace Deadfreight.Player
 
         /// <summary>
         /// Moves the arms so the camera bone sits on the parent (the view camera): at its origin plus
-        /// viewOffset, looking down its +Z, turned by extraRotation (sway). Call in LateUpdate, after the
-        /// Animator has posed the bones for this frame.
+        /// viewOffset + extraOffset, looking down its +Z, turned by extraRotation (sway, sprint pose).
+        /// The turn pivots on the eye, so pitching down swings the gun down and in, like lowering it.
+        /// Call in LateUpdate, after the Animator has posed the bones for this frame.
         /// </summary>
-        public void AlignToView(Quaternion extraRotation)
+        public void AlignToView(Quaternion extraRotation, Vector3 extraOffset)
         {
             Transform root = transform;
             Transform view = root.parent;
@@ -112,7 +113,7 @@ namespace Deadfreight.Player
             // Turn the whole rig about the bone until the bone faces extraRotation, then move it onto viewOffset.
             Quaternion turn = extraRotation * Quaternion.Inverse(boneRotation);
             root.localRotation = turn * root.localRotation;
-            root.localPosition = viewOffset + turn * (root.localPosition - bonePosition);
+            root.localPosition = viewOffset + extraOffset + turn * (root.localPosition - bonePosition);
         }
     }
 }

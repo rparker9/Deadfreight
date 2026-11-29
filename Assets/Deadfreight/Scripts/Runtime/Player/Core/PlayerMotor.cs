@@ -1,3 +1,4 @@
+using System;
 using KinematicCharacterController;
 using Unity.Netcode;
 using UnityEngine;
@@ -46,6 +47,12 @@ namespace Deadfreight.Player
 
         /// <summary>Owner: actually sprinting this frame (not just holding Shift).</summary>
         public bool IsSprinting => _sprinting;
+
+        /// <summary>OWNER: touched down after being in the air, falling at this speed (m/s, positive). Physics step.</summary>
+        public event Action<float> Landed;
+
+        // Vertical speed during the last airborne step, for Landed (KCC removes it when we hit the ground).
+        private float _airVerticalSpeed;
 
         // Moving ground (platform) we're standing on
         private Rigidbody _platform;
@@ -191,6 +198,8 @@ namespace Deadfreight.Player
                 vertical += settings.gravity * deltaTime;
             }
 
+            if (!grounded) _airVerticalSpeed = vertical;
+
             // On the ground, follow the slope instead of walking into it.
             if (grounded && horizontal.sqrMagnitude > 0f)
                 horizontal = _motor.GetDirectionTangentToSurface(horizontal, _motor.GroundingStatus.GroundNormal) * horizontal.magnitude;
@@ -233,9 +242,18 @@ namespace Deadfreight.Player
             }
         }
 
+        public void PostGroundingUpdate(float deltaTime)
+        {
+            // Just landed: report how fast we were falling.
+            if (_motor.GroundingStatus.IsStableOnGround && !_motor.LastGroundingStatus.IsStableOnGround)
+            {
+                Landed?.Invoke(Mathf.Max(0f, -_airVerticalSpeed));
+                _airVerticalSpeed = 0f;
+            }
+        }
+
         // Unused KCC callbacks
         public void BeforeCharacterUpdate(float deltaTime) { }
-        public void PostGroundingUpdate(float deltaTime) { }
         public void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport report) { }
         public void ProcessHitStabilityReport(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint,
             Vector3 atCharacterPosition, Quaternion atCharacterRotation, ref HitStabilityReport report)

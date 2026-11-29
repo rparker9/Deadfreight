@@ -20,7 +20,7 @@ MonoBehaviour:
   recoilPitch: 3
   recoilYaw: 0.8
   magazineSize: 8
-  reloadTime: 2.5
+  reloadTime: 3.292
   damage: 60
   range: 120
   falloff:
@@ -57,24 +57,18 @@ MonoBehaviour:
   armsAnimations: {fileID: 9100000, guid: 82ff8ca61ddba054dbf3358117cee524, type: 2}
   armsGripPosition: {x: -0.06, y: 0.08, z: 0}
   armsGripRotation: {x: 0, y: -90, z: 0}
-  hipPosition: {x: 0.17, y: -0.17, z: 0.45}
-  adsDistance: 0.2
   adsTime: 0.22
   adsFovMultiplier: 0.75
   adsSteadiness: 0.25
   holdType: 0
   bodyReloadClipLength: 3.292
   bodyAimCorrection: {x: 0, y: 0}
-  kickBack: 1
   kickUp: 10
   kickSnappiness: 28
   kickReturnSpeed: 8
   swayAmount: 0.02
   swayMax: 5
   swaySmoothing: 8
-  bobScale: 1
-  lowerAngle: 30
-  lowerDrop: 0.15
   tracerPrefab: {fileID: 5009966377432985916, guid: 42adb1d07dd78c449ae89f60b74f15d5, type: 3}
   muzzleFlashPrefab: {fileID: 100000, guid: 8eaaa4f553116f44b8459bc24201c514, type: 3}
   impactPrefab: {fileID: 100006, guid: 9e95c7b2183a4f345aaf86846f8f1918, type: 3}

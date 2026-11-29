@@ -79,14 +79,15 @@ GameObject:
   - component: {fileID: 1165596923929477067}
   - component: {fileID: 749216382493478057}
   - component: {fileID: 7672420752586634341}
+  - component: {fileID: 5028880458671205347}
+  - component: {fileID: 1744349384822415783}
   - component: {fileID: 1225531027342097268}
   - component: {fileID: 5547614053976650160}
-  - component: {fileID: 1744349384822415783}
-  - component: {fileID: 1260412740578818392}
-  - component: {fileID: 2878772368533645448}
   - component: {fileID: 6231915079640232089}
   - component: {fileID: 1275136076742149325}
   - component: {fileID: 6428641384384903603}
+  - component: {fileID: 1260412740578818392}
+  - component: {fileID: 2878772368533645448}
   - component: {fileID: 7886827492958305645}
   - component: {fileID: 6099964804004369006}
   m_Layer: 3
@@ -299,6 +300,39 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   viewBlendTime: 0.35
+--- !u!114 &5028880458671205347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fcb16d75e866654e902c94fe217046f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.PlayerHeadBob
+  ShowTopMostFoldoutHeaderGroup: 1
+  settings: {fileID: 11400000, guid: 570be5781356ad041911c9025aa500de, type: 2}
+--- !u!114 &1744349384822415783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67fff59a6996ef24bbd688772ae48492, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerIKClient
+  ShowTopMostFoldoutHeaderGroup: 1
+  lookRig: {fileID: 37910311353614404}
+  viewPosition: {fileID: 6044788061449637261}
+  headAimTarget: {fileID: 8394587369324738337}
+  aimDistance: 10
+  aimSmoothSpeed: 15
+  blendSpeed: 4
 --- !u!114 &1225531027342097268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -365,62 +399,6 @@ MonoBehaviour:
   speedSmoothTime: 0.05
   inputDampTime: 0.05
   bodyRotationSpeed: 720
---- !u!114 &1744349384822415783
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 754087115129105432}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 67fff59a6996ef24bbd688772ae48492, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerIKClient
-  ShowTopMostFoldoutHeaderGroup: 1
-  lookRig: {fileID: 37910311353614404}
-  viewPosition: {fileID: 6044788061449637261}
-  headAimTarget: {fileID: 8394587369324738337}
-  aimDistance: 10
-  aimSmoothSpeed: 15
-  blendSpeed: 4
---- !u!114 &1260412740578818392
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 754087115129105432}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4adddd167b1ccdb4781f98403597b704, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerSeatController
-  ShowTopMostFoldoutHeaderGroup: 1
-  inputSendRate: 20
---- !u!136 &2878772368533645448
-CapsuleCollider:
-  m_ObjectHideFlags: 8
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 754087115129105432}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.3
-  m_Height: 1.8
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.9, z: 0}
 --- !u!114 &6231915079640232089
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -473,6 +451,43 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   maxHealth: 100
   damagedByPlayers: 1
+--- !u!114 &1260412740578818392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4adddd167b1ccdb4781f98403597b704, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSeatController
+  ShowTopMostFoldoutHeaderGroup: 1
+  inputSendRate: 20
+--- !u!136 &2878772368533645448
+CapsuleCollider:
+  m_ObjectHideFlags: 8
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.3
+  m_Height: 1.8
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.9, z: 0}
 --- !u!114 &7886827492958305645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -490,22 +505,9 @@ MonoBehaviour:
   viewModelLayer: ViewModel
   viewModelNearClip: 0.01
   armsPrefab: {fileID: 7618578410218892612, guid: 7557ce285549a154eb04b29a00d9939d, type: 3}
-  walkBob:
-    stepsPerSecond: 1.8
-    vertical: 0.01
-    horizontal: 0.008
-    roll: 0.5
-  runBob:
-    stepsPerSecond: 2.6
-    vertical: 0.018
-    horizontal: 0.014
-    roll: 1
-  sprintBob:
-    stepsPerSecond: 3
-    vertical: 0.025
-    horizontal: 0.022
-    roll: 2
-  bobFadeSpeed: 4
+  sprintRotation: {x: 10, y: -12, z: 15}
+  sprintOffset: {x: 0, y: -0.03, z: 0}
+  sprintBlendTime: 0.2
 --- !u!114 &6099964804004369006
 MonoBehaviour:
   m_ObjectHideFlags: 0

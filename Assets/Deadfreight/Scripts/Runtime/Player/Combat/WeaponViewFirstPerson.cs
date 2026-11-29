@@ -9,7 +9,9 @@ namespace Deadfreight.Player
     /// <summary>
     /// OWNER-ONLY, PRESENTATION ONLY: your first-person arms and the gun in their hand.
     /// The arms (FirstPersonArms) play the weapon's clips: bob, aiming, kick, reload and put-away.
-    /// This adds sway and the aiming zoom, and keeps the gun on the arms' hand_item_r bone.
+    /// This adds sway, the aiming zoom and a sprint pose (the pack has no sprint clips: while sprinting the
+    /// run clip plays and the arms are turned down and in about the eye), and keeps the gun on the arms'
+    /// hand_item_r bone.
     /// Reads everything from PlayerWeapon; nothing here affects where shots go.
     ///
     /// Arms and gun are drawn by their own overlay camera that sits at the WORLD ORIGIN and copies the main
@@ -36,6 +38,15 @@ namespace Deadfreight.Player
         [Tooltip("The FPArms prefab (FirstPersonArms on its root)")]
         [SerializeField] private FirstPersonArms armsPrefab;
 
+        [Header("Sprint Pose (on top of the run clip)")]
+        [Tooltip("How the arms turn about the eye while sprinting (down, left, roll). Positive X tips the gun down, " +
+                 "negative Y swings the muzzle across the body, positive Z cants the top inward.")]
+        [Unit("°")][SerializeField] private Vector3 sprintRotation = new(20f, -12f, 15f);
+        [Tooltip("Extra move while sprinting (right, up, forward)")]
+        [Unit("m")][SerializeField] private Vector3 sprintOffset = new(0f, -0.03f, 0f);
+        [Tooltip("Time to blend into and out of the sprint pose")]
+        [Unit("s")][SerializeField, Min(0.01f)] private float sprintBlendTime = 0.2f;
+
         private PlayerWeapon _weapon;
         private PlayerState _state;
         private MovementSettings _movement;
@@ -48,6 +59,7 @@ namespace Deadfreight.Player
         private float _baseFov;
 
         private float _ads;        // 0..1, drives the zoom and steadies the sway
+        private float _sprint;     // 0..1, blend into the sprint pose
         private Vector2 _sway;
         private Quaternion _lastViewRotation;
         private bool _hasLastView;
@@ -246,11 +258,18 @@ namespace Deadfreight.Player
             _arms.SetVisible(visible);
             _model.SetVisible(visible);
 
+            bool sprinting = onFoot && armed && _state.IsSprinting.Value;
+            _sprint = Mathf.MoveTowards(_sprint, sprinting ? 1f : 0f, dt / sprintBlendTime);
+
             if (visible)
             {
                 float steady = Mathf.Lerp(1f, def.adsSteadiness, Mathf.SmoothStep(0f, 1f, _ads));
                 UpdateSway(def, dt);
-                _arms.AlignToView(Quaternion.Euler(_sway.x * steady, _sway.y * steady, 0f));
+
+                float sprint = Mathf.SmoothStep(0f, 1f, _sprint);
+                Quaternion sprintTurn = Quaternion.Euler(sprintRotation * sprint);
+                Quaternion sway = Quaternion.Euler(_sway.x * steady, _sway.y * steady, 0f);
+                _arms.AlignToView(sprintTurn * sway, sprintOffset * sprint);
             }
             else
             {
