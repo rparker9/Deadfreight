@@ -1,0 +1,17 @@
+{
+    "name": "Deadfreight.Interaction",
+    "rootNamespace": "Deadfreight.Interaction",
+    "references": [
+        "Deadfreight.Core",
+        "Unity.Netcode.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

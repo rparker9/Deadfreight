@@ -24,6 +24,8 @@ namespace Deadfreight.Level
         [SerializeField] Transform playerSpawn;
         [Tooltip("The vehicle the run starts with. Moved to the start, pulled over beside the road, when the level is built.")]
         [SerializeField] Transform vehicle;
+        [Tooltip("Optional. Gets the region's day-night look when the level is built.")]
+        [SerializeField] DayNightCycle dayNight;
         [SerializeField] int seed = 1;
         [SerializeField] bool buildOnStart = true;
 
@@ -398,14 +400,13 @@ namespace Deadfreight.Level
         }
 
         /// <summary>
-        /// Hands the region's day-night look to the scene's DayNightCycle, if the region has one and
-        /// the scene has a cycle. In edit mode this changes the cycle in the open scene too.
+        /// Hands the region's day-night look to the assigned DayNightCycle, if the region has one and
+        /// a cycle is assigned. In edit mode this changes the cycle in the open scene too.
         /// </summary>
         void ApplyAtmosphere()
         {
-            if (region.dayNight == null) return;
-            var cycle = FindAnyObjectByType<DayNightCycle>();
-            if (cycle != null) cycle.Profile = region.dayNight;
+            if (region.dayNight == null || dayNight == null) return;
+            dayNight.Profile = region.dayNight;
         }
 
         // ---------- Helpers ----------

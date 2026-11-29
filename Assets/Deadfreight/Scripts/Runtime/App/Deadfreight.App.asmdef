@@ -1,0 +1,19 @@
+{
+    "name": "Deadfreight.App",
+    "rootNamespace": "Deadfreight.App",
+    "references": [
+        "Deadfreight.Core",
+        "Deadfreight.UI",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

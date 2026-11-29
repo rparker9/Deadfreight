@@ -1,0 +1,21 @@
+{
+    "name": "Deadfreight.Vehicles",
+    "rootNamespace": "Deadfreight.Vehicles",
+    "references": [
+        "Deadfreight.Core",
+        "Deadfreight.World",
+        "Deadfreight.Interaction",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

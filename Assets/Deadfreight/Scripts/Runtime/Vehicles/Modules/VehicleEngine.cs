@@ -10,7 +10,7 @@ namespace Deadfreight.Vehicles
     /// starting from a stop) and eases off as it speeds up, like low vs high gear.
     ///
     /// Sizing:
-    ///   maxForce ≈ total mass (incl. anything towed) × 9.81 × (sin(steepest slope) + 0.03)
+    ///   maxForce ≈ total mass × 9.81 × (sin(steepest slope) + 0.03)
     ///     e.g. 450 kg up 25° ≈ 2000 N
     ///   power    = how fast it climbs and cruises; top speed is where power runs out.
     /// The drive wheels' grip still caps the force (they spin on mud or steep slopes).

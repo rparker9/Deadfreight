@@ -1,4 +1,17 @@
 ﻿<Solution>
+  <Project Path="Deadfreight.Player.csproj" />
+  <Project Path="Deadfreight.Level.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Deadfreight.Editor.csproj" />
+  <Project Path="Deadfreight.Vehicles.csproj" />
+  <Project Path="Deadfreight.Interaction.csproj" />
+  <Project Path="Deadfreight.World.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Deadfreight.Combat.csproj" />
+  <Project Path="KinematicCharacterController.csproj" />
+  <Project Path="Deadfreight.Core.csproj" />
+  <Project Path="Deadfreight.App.csproj" />
+  <Project Path="Deadfreight.UI.csproj" />
+  <Project Path="KinematicCharacterController.Editor.csproj" />
+  <Project Path="Deadfreight.Input.csproj" />
 </Solution>

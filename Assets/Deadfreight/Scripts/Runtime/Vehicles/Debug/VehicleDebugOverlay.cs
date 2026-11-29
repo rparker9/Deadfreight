@@ -1,5 +1,3 @@
-using NUnit.Framework;
-using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -65,12 +63,11 @@ namespace Deadfreight.Vehicles
             if (nm != null && nm.LocalClient?.PlayerObject != null)
             {
                 // If the player is sitting in a vehicle, use that.
-                var seating = nm.LocalClient.PlayerObject.GetComponent<PlayerSeating>();
-                if (seating != null && seating.CurrentSeat != null)
+                var occupant = nm.LocalClient.PlayerObject.GetComponent<ISeatOccupant>();
+                if (occupant != null && occupant.TryGetVehicle(out NetworkObject vehicleObject))
                 {
-                    // Get the vehicle from the seat's parent.
-                    var v = seating.CurrentSeat.GetComponentInParent<Vehicle>();
-                    if (v != null) 
+                    var v = vehicleObject.GetComponent<Vehicle>();
+                    if (v != null)
                         return v;
                 }
             }

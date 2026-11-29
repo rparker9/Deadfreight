@@ -1,0 +1,17 @@
+{
+    "name": "Deadfreight.Level",
+    "rootNamespace": "Deadfreight.Level",
+    "references": [
+        "Deadfreight.Core",
+        "Deadfreight.World"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

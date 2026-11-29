@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Vehicles;
 
 namespace Deadfreight.Player
 {
@@ -10,7 +11,7 @@ namespace Deadfreight.Player
     /// Remote clients read these to drive animation and head look.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerState : NetworkBehaviour
+    public sealed class PlayerState : NetworkBehaviour, ISeatOccupant
     {
         private const NetworkVariableReadPermission Everyone = NetworkVariableReadPermission.Everyone;
         private const NetworkVariableWritePermission Owner = NetworkVariableWritePermission.Owner;
@@ -40,6 +41,27 @@ namespace Deadfreight.Player
         public Quaternion BodyRotation => Quaternion.Euler(0f, AimYaw.Value, 0f);
         public bool IsMoving => MoveInput.Value.sqrMagnitude > 0.01f;
         public bool IsSeated => SeatIndex.Value >= 0;
+
+        // ---- ISeatOccupant (Vehicles writes and reads the seat through this) ----
+        public int CurrentSeatIndex => SeatIndex.Value;
+
+        public bool TryGetVehicle(out NetworkObject vehicle)
+        {
+            vehicle = null;
+            return IsSeated && SeatVehicle.Value.TryGet(out vehicle);
+        }
+
+        // ---- Lifecycle ----
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsOwner) LocalPlayer.Register(NetworkObject);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner) LocalPlayer.Unregister(NetworkObject);
+        }
 
         // ---- Server-only API ----
         public void SetHeldObjectServer(NetworkObject heldObj)

@@ -12,6 +12,8 @@ namespace Deadfreight.Core
 
         [Header("Spawning")]
         [SerializeField] private Transform playerSpawn;
+        [Tooltip("What the spawn point is snapped down onto")]
+        [SerializeField] private LayerMask spawnGroundMask = ~0;
 
         [Header("Transport")]
         [SerializeField] private string listenAddress = "0.0.0.0";
@@ -116,7 +118,7 @@ namespace Deadfreight.Core
             rot = playerSpawn.rotation;
 
             // Snap to ground
-            if (Physics.Raycast(pos + Vector3.up * 5f, Vector3.down, out var hit, 100f, ~0, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(pos + Vector3.up * 5f, Vector3.down, out var hit, 100f, spawnGroundMask, QueryTriggerInteraction.Ignore))
             {
                 // Slightly above ground to avoid initial overlap
                 pos = hit.point + Vector3.up * 0.05f;

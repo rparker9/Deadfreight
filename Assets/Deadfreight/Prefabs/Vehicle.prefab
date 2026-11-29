@@ -1,49 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &997448723677195426
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4522333896477949034}
-  - component: {fileID: 6886921716674425532}
-  m_Layer: 0
-  m_Name: TowHook
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4522333896477949034
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 997448723677195426}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.45, z: -1.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8621051122680501763}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6886921716674425532
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 997448723677195426}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae8db935992a535449a2658373b49c50, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HitchPoint
 --- !u!1 &1226999397484325132
 GameObject:
   m_ObjectHideFlags: 0
@@ -93,6 +49,7 @@ MonoBehaviour:
   exitPoint: {fileID: 4398756946515265718}
   yawLimit: 120
   inheritTilt: 1
+  eyeHeight: 1.6
   thirdPerson: 0
   cameraFocus: {fileID: 0}
   cameraHeight: 2
@@ -144,10 +101,10 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.94509804, b: 0.84313726, a: 1}
   m_Intensity: 20
   m_Range: 50
-  m_SpotAngle: 70
+  m_SpotAngle: 90
   m_InnerSpotAngle: 30
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
@@ -340,6 +297,7 @@ MonoBehaviour:
   exitPoint: {fileID: 2382724852844619309}
   yawLimit: 120
   inheritTilt: 1
+  eyeHeight: 1.6
   thirdPerson: 1
   cameraFocus: {fileID: 2234746895054551314}
   cameraHeight: 2
@@ -424,7 +382,6 @@ Transform:
   - {fileID: 5913157950195804337}
   - {fileID: 5076293386212617008}
   - {fileID: 82563270287529915}
-  - {fileID: 4522333896477949034}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &1187842172503232049
@@ -466,14 +423,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 656960520
-  InScenePlacedSourceGlobalObjectIdHash: 3692914260
+  GlobalObjectIdHash: 2987410684
+  InScenePlacedSourceGlobalObjectIdHash: 656960520
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 0
+  m_InScenePlaced: 1
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -594,8 +551,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VehicleSteering
   axle: {fileID: 5076293386212617008}
   maxSteerAngle: 35
-  steerSpeed: 180
-  steerAtHighSpeed: 0.45
+  steerSpeed: 90
+  steerAtHighSpeed: 0.788
   highSpeed: 15
 --- !u!114 &7768220147044556662
 MonoBehaviour:
@@ -805,11 +762,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 20
+  m_Color: {r: 1, g: 0.97501737, b: 0.8537736, a: 1}
+  m_Intensity: 30
   m_Range: 50
-  m_SpotAngle: 70
-  m_InnerSpotAngle: 30
+  m_SpotAngle: 90
+  m_InnerSpotAngle: 60
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1

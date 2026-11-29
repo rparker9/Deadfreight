@@ -5,7 +5,7 @@ namespace Deadfreight.Interaction
 {
     /// <summary>
     /// Base class for anything a player can use with E: pickups, buttons, doors, vehicle seats...
-    /// PlayerInteractor finds the Interactable you're looking at, shows its Verb, and asks the
+    /// An IInteractor (PlayerInteractor, on players) finds the Interactable you're looking at, shows its Verb, and asks the
     /// server to run it.
     ///
     /// Put on a NetworkObject (or anywhere under one: the interactor searches the parent chain).
@@ -31,21 +31,21 @@ namespace Deadfreight.Interaction
         /// CLIENT: should the prompt show? (UI only, not authoritative)
         /// e.g. hide "Pick up" for something already held.
         /// </summary>
-        public virtual bool CanInteractLocal(PlayerInteractor player) => true;
+        public virtual bool CanInteractLocal(IInteractor interactor) => true;
 
         /// <summary>SERVER: authoritative check before running the interaction.</summary>
-        public virtual bool CanInteractServer(PlayerInteractor player, ulong clientId) => true;
+        public virtual bool CanInteractServer(IInteractor interactor, ulong clientId) => true;
 
-        /// <summary>SERVER: called by PlayerInteractor. Validates, then runs OnServerInteract.</summary>
-        public void ServerInteract(PlayerInteractor player, ulong clientId)
+        /// <summary>SERVER: called by the interactor. Validates, then runs OnServerInteract.</summary>
+        public void ServerInteract(IInteractor interactor, ulong clientId)
         {
             if (!IsServer) return;
-            if (!CanInteractServer(player, clientId)) return;
+            if (!CanInteractServer(interactor, clientId)) return;
 
-            OnServerInteract(player, clientId);
+            OnServerInteract(interactor, clientId);
         }
 
         /// <summary>SERVER: what using this does.</summary>
-        protected abstract void OnServerInteract(PlayerInteractor player, ulong clientId);
+        protected abstract void OnServerInteract(IInteractor interactor, ulong clientId);
     }
 }

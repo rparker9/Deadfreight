@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 using Deadfreight.Combat;
 using Deadfreight.Core;
 using Deadfreight.Interaction;
-using Deadfreight.UI;
 using Deadfreight.Vehicles;
 
 namespace Deadfreight.Player
@@ -22,7 +21,6 @@ namespace Deadfreight.Player
         private PlayerInteractor _interactor;
         private PlayerSeating _seat;
         private PlayerWeapon _weapon;
-        private UIRoot _ui;
 
         // ============================================================
         // LIFECYCLE
@@ -41,14 +39,14 @@ namespace Deadfreight.Player
             _interactor = GetComponent<PlayerInteractor>();
             _seat = GetComponent<PlayerSeating>();
             _weapon = GetComponent<PlayerWeapon>();
-            _ui = AppRoot.Instance != null ? AppRoot.Instance.GetComponent<UIRoot>() : null;
 
             _controls = new PlayerControls();
             _controls.Gameplay.Enable();
             _controls.UI.Enable();
             _controls.UI.Pause.performed += OnPausePressed;
+            GamePause.Changed += OnPauseChanged;
 
-            SetCursorLocked(true);
+            SetCursorLocked(!GamePause.IsPaused);
         }
 
         public override void OnNetworkDespawn() => CleanupInput();
@@ -59,8 +57,11 @@ namespace Deadfreight.Player
             if (_controls == null) return;
 
             _controls.UI.Pause.performed -= OnPausePressed;
+            GamePause.Changed -= OnPauseChanged;
             _controls.Dispose(); // also disables all action maps
             _controls = null;
+
+            SetCursorLocked(false); // back to menus: free the cursor
         }
 
         // ============================================================
@@ -72,7 +73,7 @@ namespace Deadfreight.Player
             if (_controls == null) return;
 
             var g = _controls.Gameplay;
-            bool paused = _ui != null && _ui.IsPaused;
+            bool paused = GamePause.IsPaused;
             bool seated = _seat != null && _seat.IsSeated;
 
             if (!paused)
@@ -127,24 +128,10 @@ namespace Deadfreight.Player
         // PAUSE
         // ============================================================
 
-        private void OnPausePressed(InputAction.CallbackContext _)
-        {
-            if (_ui == null) return;
+        private void OnPausePressed(InputAction.CallbackContext _) => GamePause.Toggle();
 
-            _ui.TogglePause();
-            SetCursorLocked(!_ui.IsPaused);
-        }
-
-        /// <summary>Used by PauseMenuScreen (Resume / Disconnect / Quit).</summary>
-        public void SetPaused(bool paused)
-        {
-            if (!IsOwner || _ui == null) return;
-
-            if (_ui.IsPaused != paused)
-                _ui.TogglePause();
-
-            SetCursorLocked(!paused);
-        }
+        // The cursor has one owner: locked while playing, free while paused or out of the game.
+        private void OnPauseChanged(bool paused) => SetCursorLocked(!paused);
 
         private static void SetCursorLocked(bool locked)
         {

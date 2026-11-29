@@ -1,0 +1,22 @@
+{
+    "name": "Deadfreight.UI",
+    "rootNamespace": "Deadfreight.UI",
+    "references": [
+        "Deadfreight.Core",
+        "Deadfreight.Interaction",
+        "Deadfreight.Combat",
+        "Deadfreight.Vehicles",
+        "Deadfreight.Player",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

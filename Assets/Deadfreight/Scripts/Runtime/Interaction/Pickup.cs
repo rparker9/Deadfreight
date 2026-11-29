@@ -68,17 +68,17 @@ namespace Deadfreight.Interaction
         // INTERACTABLE
         // ============================================================
 
-        public override bool CanInteractLocal(PlayerInteractor player) => !IsHeld;
+        public override bool CanInteractLocal(IInteractor interactor) => !IsHeld;
 
-        public override bool CanInteractServer(PlayerInteractor player, ulong clientId) => !IsHeld;
+        public override bool CanInteractServer(IInteractor interactor, ulong clientId) => !IsHeld;
 
-        protected override void OnServerInteract(PlayerInteractor player, ulong clientId)
+        protected override void OnServerInteract(IInteractor interactor, ulong clientId)
         {
-            player.ServerPickUp(this);
+            interactor.ServerPickUp(this);
         }
 
         // ============================================================
-        // SERVER API (used by PlayerInteractor)
+        // SERVER API (used by the interactor holding this)
         // ============================================================
 
         public bool ServerTryHold(ulong holderClientId, Vector3 target, float holderYaw)

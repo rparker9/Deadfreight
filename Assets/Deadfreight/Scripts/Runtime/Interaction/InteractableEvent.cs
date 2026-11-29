@@ -17,7 +17,7 @@ namespace Deadfreight.Interaction
         [Header("Events")]
         [SerializeField] private UnityEvent onInteract;
 
-        protected override void OnServerInteract(PlayerInteractor player, ulong clientId)
+        protected override void OnServerInteract(IInteractor interactor, ulong clientId)
         {
             onInteract?.Invoke();
         }

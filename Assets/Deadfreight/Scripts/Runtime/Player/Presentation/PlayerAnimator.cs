@@ -83,13 +83,32 @@ namespace Deadfreight.Player
 
         private void Awake()
         {
-            _animator = GetComponentInChildren<Animator>();
+            var _animators = GetComponentsInChildren<Animator>();
             _state = GetComponent<PlayerState>();
             _seating = GetComponent<PlayerSeating>();
 
-            if (_animator == null)
+            if (_animators == null || _animators.Length == 0)
             {
                 Debug.LogError($"[PlayerAnimator] No Animator under {name}.", this);
+                return;
+            }
+
+            // Ensure the animator chosen has the 'Player' tag
+            _animator = null;
+            if (_animators.Length == 1) _animator = _animators[0];
+            else
+            {
+                foreach (var a in _animators)
+                    if (a.CompareTag("Player"))
+                    {
+                        _animator = a;
+                        break;
+                    }
+            }
+            
+            if (_animator == null)
+            {
+                Debug.LogError($"[PlayerAnimator] No Animator with the 'Player' tag under {name}.", this);
                 return;
             }
 

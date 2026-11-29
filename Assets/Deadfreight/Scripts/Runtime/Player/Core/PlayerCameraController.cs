@@ -145,10 +145,6 @@ namespace Deadfreight.Player
             // Normalize pitch to -180 to 180 range
             if (_pitch > 180f)
                 _pitch -= 360f;
-
-            // Lock cursor for FPS gameplay
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
         }
 
         private void CleanupOwnerCamera()
@@ -159,10 +155,6 @@ namespace Deadfreight.Player
 
             if (_fallbackCamera != null)
                 _fallbackCamera.SetActive(true);
-
-            // Restore cursor
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
         }
 
         // ============================================================

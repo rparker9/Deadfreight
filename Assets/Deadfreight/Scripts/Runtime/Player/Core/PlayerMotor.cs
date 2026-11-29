@@ -15,7 +15,7 @@ namespace Deadfreight.Player
     ///   a collider; the NetworkTransform (Authority Mode = Owner) moves it.
     /// - Never pushes rigidbodies (KCC's Interactive Rigidbody Handling must be OFF): vehicles
     ///   and pickups block the player like walls.
-    /// - Rides whatever rigidbody it stands on (wagon, trailer) by following how that body
+    /// - Rides whatever rigidbody it stands on (e.g. the wagon) by following how that body
     ///   actually moved, so it works on clients where vehicles are kinematic copies.
     /// - Publishes movement/aim to PlayerState so remote players can animate.
     /// </summary>
