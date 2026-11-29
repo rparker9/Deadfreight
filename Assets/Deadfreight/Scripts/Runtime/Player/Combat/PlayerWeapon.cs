@@ -67,6 +67,7 @@ namespace Deadfreight.Player
         private float _reloadEndTime = -1f;
         private bool _triggerHeld;
         private bool _semiAutoLatched;
+        private float _aimStartTime = float.NegativeInfinity;
 
         // ---- Server ----
         private ShotValidator _validator;
@@ -87,6 +88,9 @@ namespace Deadfreight.Player
         public WeaponDefinition Weapon => weapon;
         public int Ammo => _ammo;
         public bool IsReloading => _reloadEndTime >= 0f;
+
+        /// <summary>OWNER: still raising the gun to aim (blocks firing). Lasts the weapon's ADS Time.</summary>
+        public bool IsRaisingToAim => _aiming.Value && Time.time < _aimStartTime + weapon.adsTime;
 
         // ---- For the views (all machines) ----
         /// <summary>Aiming down sights (synced).</summary>
@@ -151,7 +155,9 @@ namespace Deadfreight.Player
                 _semiAutoLatched = false;
                 return;
             }
-            if (_semiAutoLatched || IsReloading || Time.time < _nextFireTime) return;
+
+            if (_semiAutoLatched || IsReloading || IsRaisingToAim || Time.time < _nextFireTime) 
+                return;
 
             if (_ammo <= 0)
             {
@@ -174,9 +180,15 @@ namespace Deadfreight.Player
         /// <summary>Aim down sights (only while armed).</summary>
         public void SetAiming(bool aiming)
         {
-            if (!IsOwner) return;
+            if (!IsOwner) 
+                return;
             bool value = aiming && IsArmed;
-            if (_aiming.Value != value) _aiming.Value = value;
+
+            if (_aiming.Value == value) 
+                return;
+            if (value) 
+                _aimStartTime = Time.time;
+            _aiming.Value = value;
         }
 
         public void Reload()
