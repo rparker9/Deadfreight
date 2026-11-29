@@ -63,11 +63,23 @@ namespace Deadfreight.Combat
                  "Spawned in front of your camera, and in Hand Socket on other players' bodies.")]
         public WeaponModel modelPrefab;
 
-        [Header("View: First Person")]
+        [Header("View: First-Person Arms")]
+        [Tooltip("Animator Controller (or Override Controller) for the first-person arms holding this gun. " +
+                 "Empty = no arms: the gun is posed by code using the First Person settings below.")]
+        public RuntimeAnimatorController armsAnimations;
+        [Tooltip("The gun's handle relative to the arms' hand_item_r bone. Tune it in Play Mode; " +
+                 "changes to this asset are kept when you stop.")]
+        [Unit("m")] public Vector3 armsGripPosition = Vector3.zero;
+        [Tooltip("The gun's rotation relative to hand_item_r. The pack's bones look down their -X, " +
+                 "so (0, -90, 0) points the barrel where the hand points.")]
+        [Unit("°")] public Vector3 armsGripRotation = new(0f, -90f, 0f);
+
+        [Header("View: First Person (no arms)")]
         [Tooltip("Where the gun's handle sits relative to the camera when not aiming (right, up, forward)")]
         [Unit("m")] public Vector3 hipPosition = new(0.18f, -0.16f, 0.4f);
-        [Tooltip("How far in front of the eye the sight sits when aiming down sights")]
+        [Tooltip("No arms only: how far in front of the eye the sight sits when aiming down sights")]
         [Unit("m")][Min(0.05f)] public float adsDistance = 0.25f;
+        [Tooltip("How long the zoom (and, without arms, the move to the sight) takes")]
         [Unit("s")][Min(0.01f)] public float adsTime = 0.18f;
         [Tooltip("Camera field of view while aiming, as a fraction of normal")]
         [Range(0.3f, 1f)] public float adsFovMultiplier = 0.8f;
@@ -83,9 +95,9 @@ namespace Deadfreight.Combat
         [Unit("°")] public Vector2 bodyAimCorrection = Vector2.zero;
 
         [Header("View: Kick")]
-        [Tooltip("First person: gun slides back")]
+        [Tooltip("First person without arms: gun slides back (with arms, the Fire clip kicks)")]
         [Unit("m")] public float kickBack = 0.04f;
-        [Tooltip("First person: gun tips up. Third person: the upper body tips up by this much.")]
+        [Tooltip("First person without arms: gun tips up. Third person: the upper body tips up by this much.")]
         [Unit("°")] public float kickUp = 4f;
         [Tooltip("How fast the gun moves into a kick")]
         public float kickSnappiness = 30f;
@@ -97,12 +109,12 @@ namespace Deadfreight.Combat
         public float swayAmount = 0.015f;
         [Unit("°")] public float swayMax = 4f;
         public float swaySmoothing = 10f;
-        [Tooltip("How much this gun bobs, as a multiple of the walk/run/sprint bob on WeaponViewFirstPerson " +
-                 "(heavier guns a bit more)")]
+        [Tooltip("No arms only: how much this gun bobs, as a multiple of the walk/run/sprint bob on " +
+                 "WeaponViewFirstPerson (with arms, the walk and run clips bob)")]
         [Min(0f)] public float bobScale = 1f;
 
-        [Header("View: Lowered (first person reload and sprint)")]
-        [Tooltip("The gun tips down and drops while reloading or sprinting (there are no first-person arms to animate)")]
+        [Header("View: Lowered (first person reload and sprint, no arms)")]
+        [Tooltip("No arms only: the gun tips down and drops while reloading or sprinting")]
         [Unit("°")] public float lowerAngle = 35f;
         [Unit("m")] public float lowerDrop = 0.12f;
 

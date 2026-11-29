@@ -54,23 +54,25 @@ MonoBehaviour:
   explosionRadius: 0
   projectileVisual: {fileID: 0}
   modelPrefab: {fileID: -2096274912089651938, guid: 502ddd943ec7d564b8a897025c4e18a1, type: 3}
+  armsAnimations: {fileID: 9100000, guid: 82ff8ca61ddba054dbf3358117cee524, type: 2}
+  armsGripPosition: {x: -0.06, y: 0.08, z: 0}
+  armsGripRotation: {x: 0, y: -90, z: 0}
   hipPosition: {x: 0.17, y: -0.17, z: 0.45}
   adsDistance: 0.2
   adsTime: 0.22
   adsFovMultiplier: 0.75
   adsSteadiness: 0.25
   holdType: 0
-  bodyReloadClipLength: 2.5
+  bodyReloadClipLength: 3.292
   bodyAimCorrection: {x: 0, y: 0}
-  kickBack: 0.06
-  kickUp: 5
+  kickBack: 1
+  kickUp: 10
   kickSnappiness: 28
   kickReturnSpeed: 8
   swayAmount: 0.02
   swayMax: 5
   swaySmoothing: 8
-  bobAmount: 0.015
-  bobFrequency: 0.4
+  bobScale: 1
   lowerAngle: 30
   lowerDrop: 0.15
   tracerPrefab: {fileID: 5009966377432985916, guid: 42adb1d07dd78c449ae89f60b74f15d5, type: 3}
