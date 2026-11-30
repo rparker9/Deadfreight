@@ -1,51 +1,22 @@
-using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Deadfreight.Core;
 
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// How the first-person camera moves with your body: footstep bob, a tilt when strafing,
-    /// a dip when you land, and slow breathing while still. Used by PlayerHeadBob (owner only, cosmetic).
+    /// How the first-person camera moves with your body: the footstep bob (your hidden body's own head movement),
+    /// a lean when strafing, and a dip when you land. Used by PlayerHeadBob (owner only, cosmetic).
     /// </summary>
     [CreateAssetMenu(menuName = "Deadfreight/Head Bob Settings")]
     public sealed class HeadBobSettings : ScriptableObject
     {
-        /// <summary>
-        /// One gait's bob size. How fast it bobs isn't set here: it follows the body animation's walk cycle
-        /// (one dip per step, one side-to-side sway per two steps).
-        /// </summary>
-        [Serializable]
-        public struct Gait
-        {
-            [Tooltip("Up/down")]
-            [Unit("m")] public float vertical;
-            [Tooltip("Side to side")]
-            [Unit("m")] public float horizontal;
-            [Tooltip("Tilt with each step")]
-            [Unit("°")] public float roll;
-
-            public static Gait Lerp(Gait a, Gait b, float t) => new()
-            {
-                vertical = Mathf.Lerp(a.vertical, b.vertical, t),
-                horizontal = Mathf.Lerp(a.horizontal, b.horizontal, t),
-                roll = Mathf.Lerp(a.roll, b.roll, t),
-            };
-        }
-
-        [Header("Footsteps (per gait, blended by speed)")]
-        public Gait walk = new() { vertical = 0.025f, horizontal = 0.015f, roll = 0.4f };
-        public Gait run = new() { vertical = 0.040f, horizontal = 0.025f, roll = 0.7f };
-        public Gait sprint = new() { vertical = 0.055f, horizontal = 0.035f, roll = 1.2f };
-        [Tooltip("Used instead of the above while crouching")]
-        public Gait crouch = new() { vertical = 0.015f, horizontal = 0.012f, roll = 0.3f };
-
-        [Tooltip("Bob size when moving sideways, as a fraction of normal")]
-        [Range(0f, 1f)] public float strafeScale = 0.75f;
-        [Tooltip("Bob size when moving backwards, as a fraction of normal")]
-        [Range(0f, 1f)] public float backwardScale = 0.6f;
-        [Tooltip("How fast the bob fades in when you start moving and out when you stop or leave the ground (per second)")]
-        [Min(0f)] public float fadeSpeed = 5f;
+        [Header("Bob (from the body animation)")]
+        [Tooltip("How much of your hidden body's head movement the camera follows. 1 = all of it. Its size, timing " +
+                 "and shape for walking, running, strafing, backpedalling, crouching and standing still all come " +
+                 "from the animations.")]
+        [FormerlySerializedAs("bodyBobStrength")]
+        [Range(0f, 2f)] public float strength = 1f;
         [Tooltip("How quickly the camera follows the bob. Lower = softer, more floaty.")]
         [Min(0f)] public float smoothing = 14f;
 
@@ -68,19 +39,5 @@ namespace Deadfreight.Player
         [Tooltip("Shape of the dip over its duration: 0 = no dip, 1 = full dip. Should start and end at 0.")]
         public AnimationCurve landingCurve = new(
             new Keyframe(0f, 0f, 0f, 12f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0f, 0f, 0f));
-
-        [Header("Idle Breathing")]
-        [Tooltip("Slow drift of the view while standing still (fades out as you move). 0 = off.")]
-        [Unit("m")][Min(0f)] public float breathingAmount = 0.004f;
-        [Tooltip("Same drift as a small rotation")]
-        [Unit("°")][Min(0f)] public float breathingRotation = 0.3f;
-        [Tooltip("How fast the drift wanders")]
-        [Min(0f)] public float breathingSpeed = 0.35f;
-
-        /// <summary>The footstep bob for a gait (0 still, 1 walk, 2 run, 3 sprint, blended in between).</summary>
-        public Gait ForGait(float gait) =>
-            gait <= 1f ? walk
-          : gait <= 2f ? Gait.Lerp(walk, run, gait - 1f)
-          : Gait.Lerp(run, sprint, gait - 2f);
     }
 }

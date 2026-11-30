@@ -12,23 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 193fb93f92d57824a852b364d20d99d4, type: 3}
   m_Name: HeadBobSettings
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.HeadBobSettings
+  source: 1
+  bodyBobStrength: 0.2
   walk:
-    stepsPerSecond: 1.6
     vertical: 0.1
     horizontal: 0.015
     roll: 0.1
   run:
-    stepsPerSecond: 2
     vertical: 0.2
     horizontal: 0.025
     roll: 0.2
   sprint:
-    stepsPerSecond: 2.5
     vertical: 0.4
     horizontal: 0.035
     roll: 0.3
   crouch:
-    stepsPerSecond: 1.4
     vertical: 0.015
     horizontal: 0.012
     roll: 0.3

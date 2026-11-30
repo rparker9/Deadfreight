@@ -91,6 +91,11 @@ namespace Deadfreight.Player
         /// <summary>0 still, 1 walk, 2 run, 3 sprint, smoothed. The one gait every presentation system reads.</summary>
         public float Gait => _gait;
 
+        /// <summary>The body's root (turns to face the aim), and its head and neck bones: for the head bob.</summary>
+        public Transform ModelRoot => characterModelRoot;
+        public Transform HeadBone { get; private set; }
+        public Transform NeckBone { get; private set; }
+
         private Animator _animator;
         private PlayerState _state;
         private PlayerSeating _seating;
@@ -169,9 +174,13 @@ namespace Deadfreight.Player
             _runClipSpeed = ClipSpeed(runClip, "Run Clip");
             _sprintClipSpeed = ClipSpeed(sprintClip, "Sprint Clip");
 
-            // TEMP (remove once checked): compare with the old hand-typed values 1.8 / 3.795 / 5.693.
-            Debug.Log($"[PlayerAnimator] Clip speeds (m/s): walk {_walkClipSpeed:0.###}, run {_runClipSpeed:0.###}, " +
-                      $"sprint {_sprintClipSpeed:0.###}. Body human scale: {_animator.humanScale:0.###}", this);
+            if (_animator.isHuman)
+            {
+                HeadBone = _animator.GetBoneTransform(HumanBodyBones.Head);
+                NeckBone = _animator.GetBoneTransform(HumanBodyBones.Neck);
+            }
+            if (HeadBone == null || NeckBone == null)
+                Debug.LogError($"[PlayerAnimator] {name}: the body has no humanoid Head and Neck bones.", this);
         }
 
         public override void OnNetworkSpawn()
