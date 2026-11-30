@@ -120,6 +120,10 @@ namespace Deadfreight.Combat
         [Header("Sound (cosmetic, local only)")]
         [Tooltip("Played on every machine once per shot (not per pellet).")]
         public SoundDef fireSound;
+        [Tooltip("Played on every machine when a reload starts.")]
+        public SoundDef reloadSound;
+        [Tooltip("Played where each bullet or projectile hits a surface.")]
+        public SoundDef impactSound;
 
         public float DamageAt(float distance) => damage * falloff.Evaluate(Mathf.Clamp01(distance / range));
 
@@ -127,6 +131,10 @@ namespace Deadfreight.Combat
         {
             if (fireSound == null)
                 Debug.LogWarning($"[WeaponDefinition] {name}: no Fire Sound, so its shots are silent.", this);
+            if (reloadSound == null)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Reload Sound, so its reloads are silent.", this);
+            if (impactSound == null)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Impact Sound, so its hits are silent.", this);
         }
     }
 }

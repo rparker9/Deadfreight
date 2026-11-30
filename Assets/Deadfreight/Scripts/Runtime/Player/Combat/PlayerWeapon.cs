@@ -83,7 +83,8 @@ namespace Deadfreight.Player
         /// <summary>A hitscan shot's results, for tracers and impacts. Raised alongside Fired (before it).</summary>
         public event Action<ShotHit[]> HitscanShot;
 
-        /// <summary>OWNER: a reload started. Everyone else can watch IsReloadingShown.</summary>
+        /// <summary>A reload started: on the owner when it's pressed, on everyone else when the synced
+        /// reloading state arrives. (Like Fired. The first-person arms only listen on the owner.)</summary>
         public event Action ReloadStarted;
 
         // ---- For the HUD (owner) ----
@@ -137,11 +138,24 @@ namespace Deadfreight.Player
 
         public override void OnNetworkSpawn()
         {
+            _reloading.OnValueChanged += OnReloadingChanged;
+
             if (weapon == null) return;
             _ammo = weapon.magazineSize;
 
             if (IsServer)
                 _validator = new ShotValidator(weapon, originTolerance, hitTolerance, burstAllowance, Time.time);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _reloading.OnValueChanged -= OnReloadingChanged;
+        }
+
+        /// <summary>Everyone but the owner: a reload started (the owner raised ReloadStarted in Reload()).</summary>
+        private void OnReloadingChanged(bool was, bool now)
+        {
+            if (!IsOwner && now) ReloadStarted?.Invoke();
         }
 
         private void Update()

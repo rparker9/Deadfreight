@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Deadfreight.Audio;
 
 namespace Deadfreight.Combat
 {
@@ -129,11 +130,14 @@ namespace Deadfreight.Combat
             if (p.Authoritative)
             {
                 ApplyDamage(p, hit);
+                return;
             }
-            else if (p.Def.impactPrefab != null)
-            {
+
+            // Cosmetic copy (every machine, host included): effects only.
+            if (p.Def.impactPrefab != null)
                 Destroy(Instantiate(p.Def.impactPrefab, hit.point, Quaternion.LookRotation(hit.normal)), 3f);
-            }
+            if (p.Def.impactSound != null)
+                AudioService.PlayAt(p.Def.impactSound, hit.point);
         }
 
         private void ApplyDamage(Projectile p, RaycastHit hit)

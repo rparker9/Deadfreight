@@ -5,7 +5,8 @@ using Deadfreight.Combat;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// What a shot looks and sounds like: muzzle flash, gunshot, tracers and impact effects. Runs on every machine.
+    /// What a shot looks and sounds like: muzzle flash, gunshot, tracers, impacts, and the reload sound.
+    /// Runs on every machine.
     /// Driven by PlayerWeapon's events; nothing here affects where shots go or what they hit.
     ///
     /// Also tracks the spawned gun models' muzzles (the views report them), so it knows where shots
@@ -27,12 +28,14 @@ namespace Deadfreight.Player
         {
             _weapon.Fired += OnFired;
             _weapon.HitscanShot += OnHitscanShot;
+            _weapon.ReloadStarted += OnReloadStarted;
         }
 
         private void OnDisable()
         {
             _weapon.Fired -= OnFired;
             _weapon.HitscanShot -= OnHitscanShot;
+            _weapon.ReloadStarted -= OnReloadStarted;
         }
 
         // ============================================================
@@ -78,8 +81,10 @@ namespace Deadfreight.Player
         private void OnFired()
         {
             PlayMuzzleFlash();
-            PlayShotSound();
+            PlayFromGun(_weapon.Weapon != null ? _weapon.Weapon.fireSound : null);
         }
+
+        private void OnReloadStarted() => PlayFromGun(_weapon.Weapon != null ? _weapon.Weapon.reloadSound : null);
 
         private void OnHitscanShot(ShotHit[] hits)
         {
@@ -91,19 +96,23 @@ namespace Deadfreight.Player
                 if (def.tracerPrefab != null)
                     Instantiate(def.tracerPrefab).Init(from, hits[i].Point);
 
-                if (hits[i].HitSurface && def.impactPrefab != null)
+                if (!hits[i].HitSurface) continue;
+
+                if (def.impactPrefab != null)
                     Destroy(Instantiate(def.impactPrefab, hits[i].Point, Quaternion.LookRotation(hits[i].Normal)), 3f);
+                if (def.impactSound != null)
+                    AudioService.PlayAt(def.impactSound, hits[i].Point);
             }
         }
 
         /// <summary>
-        /// Your own shots play in 2D, in your head: your gun is drawn at the world origin by its own camera, so
-        /// its muzzle isn't where the sound should come from. Everyone else's play in 3D at the muzzle you see.
+        /// A sound from the gun (shot, reload). Yours play in 2D, in your head: your gun is drawn at the world
+        /// origin by its own camera, so its muzzle isn't where the sound should come from. Everyone else's play
+        /// in 3D at the muzzle you see.
         /// </summary>
-        private void PlayShotSound()
+        private void PlayFromGun(SoundDef sound)
         {
-            SoundDef sound = _weapon.Weapon != null ? _weapon.Weapon.fireSound : null;
-            if (sound == null) return;   // WeaponDefinition warns about a missing Fire Sound
+            if (sound == null) return;   // WeaponDefinition warns about missing sounds
 
             if (_weapon.IsOwner) AudioService.Play2D(sound);
             else AudioService.PlayAt(sound, MuzzlePosition);

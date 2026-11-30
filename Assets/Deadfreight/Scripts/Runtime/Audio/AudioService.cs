@@ -7,7 +7,8 @@ namespace Deadfreight.Audio
     /// Local only: every machine plays its own sounds from events it already sees, so nothing here is networked.
     ///
     /// Put it on the AppRoot GameObject so it lives for the whole app, then call AudioService.PlayAt or
-    /// AudioService.Play2D from anywhere. When every voice is busy, the one that started longest ago is cut off.
+    /// AudioService.Play2D from anywhere. A 3D sound further from the listener than its Max Distance isn't played
+    /// at all (it would be silent anyway). When every voice is busy, the one that started longest ago is cut off.
     /// Loops (engines, ambience) don't belong here: they go on the thing that makes them.
     /// </summary>
     [DisallowMultipleComponent]
@@ -20,6 +21,7 @@ namespace Deadfreight.Audio
 
         private AudioSource[] _sources;
         private float[] _startTimes;
+        private AudioListener _listener;   // the active one; changes when the player camera takes over from the menu's
 
         private void Awake()
         {
@@ -73,7 +75,19 @@ namespace Deadfreight.Audio
                 return;
             }
 
+            if (spatial && !s_instance.InRange(sound, position)) return;
             s_instance.PlayOn(s_instance.FreeVoice(), sound, position, spatial);
+        }
+
+        /// <summary>Within the sound's Max Distance of the listener. No active listener = nobody hears it anyway.</summary>
+        private bool InRange(SoundDef sound, Vector3 position)
+        {
+            if (_listener == null || !_listener.isActiveAndEnabled)
+                _listener = FindAnyObjectByType<AudioListener>();
+            if (_listener == null) return false;
+
+            float max = sound.MaxDistance;
+            return (position - _listener.transform.position).sqrMagnitude <= max * max;
         }
 
         // ============================================================
