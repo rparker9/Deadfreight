@@ -18,6 +18,9 @@ namespace Deadfreight.Vehicles
         private VehicleSeating _seating;
         private int _index = -1;
 
+        /// <summary>Which seat (VehicleSeating index) this door leads to, or -1 if it isn't set up.</summary>
+        public int SeatIndex => _index;
+
         /// <summary>"Drive" for the driver's door, "Ride" for passengers. Override with Verb.</summary>
         protected override string DefaultVerb =>
             seat != null && seat.Role == VehicleSeat.SeatRole.Driver ? "Drive" : "Ride";

@@ -1374,6 +1374,7 @@ Transform:
   - {fileID: 5076293386212617008}
   - {fileID: 82563270287529915}
   - {fileID: 8205883848193059571}
+  - {fileID: 6427758186612353500}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &1187842172503232049
@@ -3248,6 +3249,63 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7505429925451649877}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8909268444344540951
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6427758186612353500}
+  - component: {fileID: 2468008969586898840}
+  m_Layer: 8
+  m_Name: Engine Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6427758186612353500
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8909268444344540951}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.9, z: 2.226}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8621051122680501763}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2468008969586898840
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8909268444344540951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb33ffceb3cc96545ba30b69ea8a8a94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Vehicles::Deadfreight.Vehicles.VehicleAudio
+  idleLoop: {fileID: 11400000, guid: bc7fcd23a4dc84a45a81f4dfe8c2c4d1, type: 2}
+  driveLoop: {fileID: 11400000, guid: a136f027231bad14e8dcfac855a7ebd0, type: 2}
+  driveLoopInterior: {fileID: 11400000, guid: 74f21e1d670e554449f9b3a5a6b570b1, type: 2}
+  engineStart: {fileID: 11400000, guid: e2b8c27e75232ce438fcc8317c4dc79d, type: 2}
+  engineStop: {fileID: 11400000, guid: 9b97aa0953537fb4294e5378527b8d89, type: 2}
+  gears: 4
+  drivePitch: {x: 0.8, y: 1.3}
+  idleRevPitch: 1.4
+  driveFadeSpeed: 4
+  startDelay: 0.8
+  doorOpen: {fileID: 11400000, guid: 76ae8b9c3860ec74b863b9184b99b0b1, type: 2}
+  doorClose: {fileID: 11400000, guid: c98c80af6d3ec1846a35f267f8580714, type: 2}
+  doorCloseDelay: 0.7
 --- !u!1 &9009850909067709847
 GameObject:
   m_ObjectHideFlags: 0

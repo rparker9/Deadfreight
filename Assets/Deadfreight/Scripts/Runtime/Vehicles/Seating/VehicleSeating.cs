@@ -28,6 +28,8 @@ namespace Deadfreight.Vehicles
 
         public VehicleSeat GetSeat(int index) => index >= 0 && index < seats.Length ? seats[index] : null;
 
+        public int SeatCount => seats.Length;
+
         /// <summary>This seat's index in the seats list, or -1 if it isn't listed.</summary>
         public int IndexOf(VehicleSeat seat) => System.Array.IndexOf(seats, seat);
 

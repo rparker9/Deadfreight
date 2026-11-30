@@ -5,6 +5,7 @@
         "Deadfreight.Core",
         "Deadfreight.World",
         "Deadfreight.Interaction",
+        "Deadfreight.Audio",
         "Unity.Netcode.Runtime",
         "Unity.Collections",
         "Unity.InputSystem"

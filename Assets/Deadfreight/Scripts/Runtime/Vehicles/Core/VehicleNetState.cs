@@ -23,21 +23,31 @@ namespace Deadfreight.Vehicles
         /// <summary>Headlights (and tail lights) on.</summary>
         public bool Headlights;
 
+        /// <summary>How hard the gas is pressed, 0..1 (either direction). For the engine sound.</summary>
+        public float Throttle;
+
+        /// <summary>The engine is running (someone is driving). For the engine sound.</summary>
+        public bool EngineOn;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref SteerAngle);
             serializer.SerializeValue(ref Brake);
             serializer.SerializeValue(ref BrakeLights);
             serializer.SerializeValue(ref Headlights);
+            serializer.SerializeValue(ref Throttle);
+            serializer.SerializeValue(ref EngineOn);
         }
 
         public bool Equals(VehicleNetState other) =>
             Mathf.Approximately(SteerAngle, other.SteerAngle) &&
             Mathf.Approximately(Brake, other.Brake) &&
             BrakeLights == other.BrakeLights &&
-            Headlights == other.Headlights;
+            Headlights == other.Headlights &&
+            Mathf.Approximately(Throttle, other.Throttle) &&
+            EngineOn == other.EngineOn;
 
         public override bool Equals(object obj) => obj is VehicleNetState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights);
+        public override int GetHashCode() => HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn);
     }
 }

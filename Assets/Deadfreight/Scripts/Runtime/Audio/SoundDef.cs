@@ -61,6 +61,30 @@ namespace Deadfreight.Audio
         /// </summary>
         internal bool Apply(AudioSource source, bool spatial, float volume)
         {
+            if (!SetUp(source, spatial)) return false;
+            source.volume = Random.Range(volumeMin, volumeMax) * volume;
+            source.pitch = Random.Range(pitchMin, pitchMax);
+            source.loop = false;
+            return true;
+        }
+
+        /// <summary>
+        /// For a looping source its owner keeps (an engine on a vehicle): picks a clip and applies the output and 3D
+        /// settings, set to loop. Volume starts at Volume Max and pitch at 1; the owner moves them from there.
+        /// Not through AudioService: the owner plays, follows and stops it. False (with an error) if not set up.
+        /// </summary>
+        public bool SetUpLoop(AudioSource source, bool spatial)
+        {
+            if (!SetUp(source, spatial)) return false;
+            source.volume = volumeMax;
+            source.pitch = 1f;
+            source.loop = true;
+            return true;
+        }
+
+        /// <summary>Clip, output and 3D settings, shared by one-shots and loops.</summary>
+        private bool SetUp(AudioSource source, bool spatial)
+        {
             if (clips.Length == 0) { Debug.LogError($"[SoundDef] {name}: no clips.", this); return false; }
             if (output == null) { Debug.LogError($"[SoundDef] {name}: no Output mixer group.", this); return false; }
 
@@ -75,8 +99,6 @@ namespace Deadfreight.Audio
 
             source.clip = clip;
             source.outputAudioMixerGroup = output;
-            source.volume = Random.Range(volumeMin, volumeMax) * volume;
-            source.pitch = Random.Range(pitchMin, pitchMax);
             source.spatialBlend = spatial ? 1f : 0f;
             source.minDistance = minDistance;
             source.maxDistance = maxDistance;

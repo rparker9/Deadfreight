@@ -31,6 +31,9 @@ namespace Deadfreight.Vehicles
         [Unit("m/s")] [SerializeField] private float maxForwardSpeed = 16f;
         [Unit("m/s")] [SerializeField] private float maxReverseSpeed = 6f;
 
+        /// <summary>Hard top speed going forward (m/s).</summary>
+        public float TopSpeed => maxForwardSpeed;
+
         /// <summary>Below this speed (m/s) power isn't divided by speed (avoids infinite force at a standstill).</summary>
         private const float MinPowerSpeed = 0.5f;
 
