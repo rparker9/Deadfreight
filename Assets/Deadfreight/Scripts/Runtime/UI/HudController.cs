@@ -23,7 +23,12 @@ namespace Deadfreight.UI
     ///
     /// Each prompt row is the icon of the key the action is bound to (KeyIconSet, looked up through the live
     /// input action, so it follows rebinding) and a label.
+    ///
+    /// A leader line runs from the target panel's nearest edge to the target's PromptPoint, projected from 3D
+    /// with the main camera. It's placed in LateUpdate after the camera has moved (execution order 100), so it
+    /// doesn't trail a frame behind when you turn.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public sealed class HUDController : MonoBehaviour
     {
         /// <summary>One prompt line: key icon + label, under a root that's hidden when unused.</summary>
@@ -49,6 +54,15 @@ namespace Deadfreight.UI
         [FormerlySerializedAs("primaryRow")]
         [SerializeField] private PromptRow targetRow;
 
+        [Header("Leader Line (target panel -> target)")]
+        [Tooltip("A thin Image on the HUD canvas, pivot (0, 0.5). Stretched and turned to join the panel to the target. " +
+                 "Put it above the panel in the Hierarchy so it draws behind it.")]
+        [SerializeField] private RectTransform leaderLine;
+        [Tooltip("Optional: a small dot at the target end (pivot in its centre)")]
+        [SerializeField] private RectTransform leaderDot;
+        [Tooltip("Space between the panel's edge and where the line starts (canvas units)")]
+        [SerializeField, Min(0f)] private float lineGap = 4f;
+
         [Header("Action Hints (get out, drop, throw)")]
         [Tooltip("Panel for the hints, ideally small and out of the way")]
         [SerializeField] private GameObject hintPanel;
@@ -69,6 +83,8 @@ namespace Deadfreight.UI
         private PlayerInteractor _interactor;
         private PlayerWeapon _weapon;
         private PlayerInputController _input;
+        private Camera _camera;          // the local player's main camera, for projecting the target
+        private Canvas _canvas;
 
         // Looked up once the player's input exists (bindings don't change while playing yet).
         private bool _keysResolved;
@@ -84,9 +100,12 @@ namespace Deadfreight.UI
             if (targetPanel == null) Debug.LogError("[HUD] No Target Panel assigned; no prompt for what you look at.", this);
             if (hintPanel == null) Debug.LogError("[HUD] No Hint Panel assigned; no Get out / Drop / Throw hints.", this);
             if (keyIcons == null) Debug.LogError("[HUD] No KeyIconSet assigned; prompts will show key names instead of icons.", this);
+            if (leaderLine == null) Debug.LogWarning("[HUD] No Leader Line assigned; prompts won't point at their target.", this);
+            else _canvas = leaderLine.GetComponentInParent<Canvas>()?.rootCanvas;
 
             SetActive(targetPanel, false);
             SetActive(hintPanel, false);
+            HideLeader();
 
             LocalPlayer.Spawned += OnLocalPlayerSpawned;
             LocalPlayer.Despawned += OnLocalPlayerDespawned;
@@ -104,6 +123,7 @@ namespace Deadfreight.UI
             _interactor = player.GetComponent<PlayerInteractor>();
             _weapon = player.GetComponent<PlayerWeapon>();
             _input = player.GetComponent<PlayerInputController>();
+            _camera = player.TryGetComponent(out PlayerCameraController cam) ? cam.Camera : null;
             _keysResolved = false;
             _hintContext = ModeContext.None;
         }
@@ -113,6 +133,7 @@ namespace Deadfreight.UI
             _interactor = null;
             _weapon = null;
             _input = null;
+            _camera = null;
             _keysResolved = false;
         }
 
@@ -132,6 +153,9 @@ namespace Deadfreight.UI
             UpdateHints(Time.deltaTime);
         }
 
+        /// <summary>After the camera has been placed this frame (execution order 100).</summary>
+        private void LateUpdate() => UpdateLeaderLine();
+
         private void UpdateAmmo()
         {
             if (ammoText == null) return;
@@ -147,13 +171,94 @@ namespace Deadfreight.UI
         // TARGET PROMPT
         // ============================================================
 
-        /// <summary>What you're looking at. (Later: a line from this panel to target.PromptPoint.)</summary>
+        /// <summary>What you're looking at. The line to it is drawn in LateUpdate.</summary>
         private void UpdateTargetPrompt()
         {
             Interactable target = _interactor.LookTarget;
             bool show = target != null;
             SetActive(targetPanel, show);
             if (show) ShowRow(targetRow, _interactKey, target.Verb);
+        }
+
+        // ============================================================
+        // LEADER LINE
+        // ============================================================
+
+        /// <summary>
+        /// Joins the target panel to the target: project its PromptPoint to the screen, then into the line's
+        /// parent space, and run the line from the nearest point on the panel's edge to it.
+        /// </summary>
+        private void UpdateLeaderLine()
+        {
+            Interactable target = _interactor != null ? _interactor.LookTarget : null;
+            if (leaderLine == null || _canvas == null || _camera == null || target == null ||
+                targetPanel == null || !targetPanel.activeInHierarchy)
+            {
+                HideLeader();
+                return;
+            }
+
+            // Behind the camera: nothing sensible to point at.
+            Vector3 screen = _camera.WorldToScreenPoint(target.PromptPoint);
+            if (screen.z <= 0f)
+            {
+                HideLeader();
+                return;
+            }
+
+            var space = (RectTransform)leaderLine.parent;
+            Camera uiCamera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(space, screen, uiCamera, out Vector2 end))
+            {
+                HideLeader();
+                return;
+            }
+
+            // Nearest point on the panel to the target (the panel's corners, in the line's space).
+            GetRectIn(space, (RectTransform)targetPanel.transform, out Vector2 min, out Vector2 max);
+            Vector2 start = new Vector2(Mathf.Clamp(end.x, min.x, max.x), Mathf.Clamp(end.y, min.y, max.y));
+
+            Vector2 toEnd = end - start;
+            float length = toEnd.magnitude - lineGap;
+            if (length <= 1f)   // the target is under the panel
+            {
+                HideLeader();
+                return;
+            }
+            Vector2 dir = toEnd / toEnd.magnitude;
+            start += dir * lineGap;
+
+            SetActive(leaderLine.gameObject, true);
+            leaderLine.localPosition = start;
+            leaderLine.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            leaderLine.sizeDelta = new Vector2(length, leaderLine.sizeDelta.y);
+
+            if (leaderDot != null)
+            {
+                SetActive(leaderDot.gameObject, true);
+                leaderDot.position = space.TransformPoint(end);
+            }
+        }
+
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        /// <summary>A RectTransform's bounds in another RectTransform's local space.</summary>
+        private void GetRectIn(RectTransform space, RectTransform rect, out Vector2 min, out Vector2 max)
+        {
+            rect.GetWorldCorners(_corners);
+            min = max = space.InverseTransformPoint(_corners[0]);
+            for (int i = 1; i < 4; i++)
+            {
+                Vector2 p = space.InverseTransformPoint(_corners[i]);
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+        }
+
+        private void HideLeader()
+        {
+            if (leaderLine != null) SetActive(leaderLine.gameObject, false);
+            if (leaderDot != null) SetActive(leaderDot.gameObject, false);
         }
 
         // ============================================================
