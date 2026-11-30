@@ -17,12 +17,40 @@ namespace Deadfreight.Interaction
         [Tooltip("Prompt text, e.g. \"Open\", \"Press\". Empty = this type's default.")]
         [SerializeField] private string verb = "";
         [SerializeField] private int priority = 0;
+        [Tooltip("Where the prompt points to. Empty = the centre of this object's renderers. " +
+                 "Set it on big objects whose centre isn't useful (e.g. a vehicle's door for its seats).")]
+        [SerializeField] private Transform promptAnchor;
+
+        private Renderer[] _renderers;
 
         /// <summary>Prompt shown to the player.</summary>
         public string Verb => string.IsNullOrEmpty(verb) ? DefaultVerb : verb;
 
         /// <summary>Higher wins when several Interactables are on the same object.</summary>
         public int Priority => priority;
+
+        /// <summary>
+        /// The point in the world the prompt refers to: Prompt Anchor if set, otherwise the centre of this
+        /// object's renderers (or its position if it has none).
+        /// </summary>
+        public Vector3 PromptPoint
+        {
+            get
+            {
+                if (promptAnchor != null) return promptAnchor.position;
+
+                _renderers ??= GetComponentsInChildren<Renderer>();
+                bool any = false;
+                Bounds bounds = default;
+                foreach (Renderer r in _renderers)
+                {
+                    if (r == null || !r.enabled) continue;
+                    if (!any) { bounds = r.bounds; any = true; }
+                    else bounds.Encapsulate(r.bounds);
+                }
+                return any ? bounds.center : transform.position;
+            }
+        }
 
         /// <summary>Prompt used when Verb is left empty.</summary>
         protected virtual string DefaultVerb => "Use";

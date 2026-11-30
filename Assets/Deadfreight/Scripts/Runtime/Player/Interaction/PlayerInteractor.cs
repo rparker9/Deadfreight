@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using Deadfreight.Core;
@@ -6,11 +7,13 @@ using Deadfreight.Interaction;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// The player's hands: finds the Interactable you're looking at, shows its prompt,
-    /// and asks the server to use it (E). Also carries a held Pickup: E drops, Q throws.
+    /// The player's hands: finds the Interactable you're looking at and asks the server to use it (E).
+    /// Also carries a held Pickup: E drops, Q throws.
     ///
     /// One path for everything: picking up is just the Pickup's interaction.
-    /// Input comes from PlayerInputController; the HUD reads ActionPrompt / CanThrow.
+    /// Input comes from PlayerInputController. The HUD reads two kinds of prompt:
+    ///   LookTarget  - the thing you're looking at (its Verb and PromptPoint): "Pick up", "Board", "Use".
+    ///   ModeActions - what you can do because of what you're doing: "Get out", "Drop", "Throw".
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerState))]
@@ -42,7 +45,16 @@ namespace Deadfreight.Player
         [SerializeField] private EyePoint eye;
 
         // ---- For the HUD (owner) ----
-        public string ActionPrompt { get; private set; }
+
+        /// <summary>What E would use right now, or null.</summary>
+        public Interactable LookTarget => _lookedAt;
+
+        /// <summary>Actions that come from what you're doing, not what you're looking at. Rebuilt every frame.</summary>
+        public IReadOnlyList<ModeAction> ModeActions => _modeActions;
+
+        /// <summary>What you're doing, as far as prompts care. Changes when you sit down, pick up, etc.</summary>
+        public ModeContext Context { get; private set; }
+
         public bool CanThrow => _held != null;
 
         /// <summary>IInteractor: where we stand.</summary>
@@ -51,6 +63,7 @@ namespace Deadfreight.Player
         // ---- Owner ----
         private Interactable _lookedAt;
         private float _nextCarryUpdate;
+        private readonly List<ModeAction> _modeActions = new(2);
 
         // ---- All machines ----
         private PlayerState _state;
@@ -87,7 +100,7 @@ namespace Deadfreight.Player
             if (!IsOwner || cameraController == null || cameraController.Camera == null) return;
 
             _lookedAt = _state.IsSeated ? null : FindLookedAt();
-            ActionPrompt = BuildPrompt();
+            UpdateModeActions();
 
             if (_held != null && Time.time >= _nextCarryUpdate)
             {
@@ -141,12 +154,27 @@ namespace Deadfreight.Player
         private bool IsUsable(Interactable interactable)
             => interactable != null && !(_held != null && interactable is Pickup);
 
-        private string BuildPrompt()
+        /// <summary>What E and Q do because of what you're doing (they match RequestPrimaryAction / RequestThrow).</summary>
+        private void UpdateModeActions()
         {
-            if (_state.IsSeated) return "Get out";
-            if (_lookedAt != null) return _lookedAt.Verb;
-            if (_held != null) return "Drop";
-            return null;
+            _modeActions.Clear();
+
+            if (_state.IsSeated)
+            {
+                Context = ModeContext.Seated;
+                _modeActions.Add(new ModeAction(PromptKey.Interact, "Get out"));
+            }
+            else if (_held != null)
+            {
+                Context = ModeContext.Holding;
+                // E uses what you're looking at if there's something; only otherwise does it drop.
+                if (_lookedAt == null) _modeActions.Add(new ModeAction(PromptKey.Interact, "Drop"));
+                _modeActions.Add(new ModeAction(PromptKey.Throw, "Throw"));
+            }
+            else
+            {
+                Context = ModeContext.None;
+            }
         }
 
         // ============================================================
