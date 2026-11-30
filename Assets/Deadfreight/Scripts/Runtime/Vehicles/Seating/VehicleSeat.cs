@@ -48,8 +48,6 @@ namespace Deadfreight.Vehicles
         [Header("Third Person (Halo-style)")]
         [Tooltip("Orbit camera around the vehicle instead of looking from the seat")]
         [SerializeField] private bool thirdPerson = true;
-        [Tooltip("Point the camera orbits around. Empty = vehicle root, raised by Camera Height.")]
-        [SerializeField] private Transform cameraFocus;
         [Unit("m")][SerializeField] private float cameraHeight = 2f;
         [Unit("m")][SerializeField] private float cameraDistance = 6f;
 
@@ -81,9 +79,7 @@ namespace Deadfreight.Vehicles
         public Transform Vehicle => _vehicle != null ? _vehicle : (_vehicle = FindVehicleRoot());
 
         /// <summary>World point the third-person camera orbits.</summary>
-        public Vector3 CameraFocusPoint => cameraFocus != null
-            ? cameraFocus.position
-            : Vehicle.position + Vector3.up * cameraHeight;
+        public Vector3 CameraFocusPoint => Vehicle.position + Vector3.up * cameraHeight;
 
         private Transform _vehicle;
 
