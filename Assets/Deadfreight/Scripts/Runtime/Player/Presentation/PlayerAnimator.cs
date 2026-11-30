@@ -48,12 +48,13 @@ namespace Deadfreight.Player
         [SerializeField] private string locomotionSpeedParam = "LocomotionSpeed";
 
         [Header("Locomotion (walk, run and sprint speeds come from PlayerMotor's MovementSettings)")]
-        [Tooltip("How fast the walk clips travel. Read it from Walk01_Forward [RM]: Inspector > Animation > Average Velocity (z).")]
-        [Unit("m/s")][SerializeField] private float walkClipSpeed = 1.5f;
-        [Tooltip("How fast the run clips travel (Run01_Forward [RM], same place)")]
-        [Unit("m/s")][SerializeField] private float runClipSpeed = 4.0f;
-        [Tooltip("How fast the sprint clips travel (Sprint01_Forward [RM], same place)")]
-        [Unit("m/s")][SerializeField] private float sprintClipSpeed = 6.5f;
+        [Tooltip("The forward walk clip WITH root motion (Walk01_Forward [RM]). Only its travel speed is read, so " +
+                 "playback can match ground speed; the blend tree keeps using the in-place clips.")]
+        [SerializeField] private AnimationClip walkClip;
+        [Tooltip("Run01_Forward [RM], read the same way")]
+        [SerializeField] private AnimationClip runClip;
+        [Tooltip("Sprint01_Forward [RM], read the same way")]
+        [SerializeField] private AnimationClip sprintClip;
         [Tooltip("Limits on the playback rate. Hitting a limit means your movement speed and the clip are far apart.")]
         [SerializeField] private Vector2 playbackRateRange = new(0.6f, 1.6f);
 
@@ -94,6 +95,7 @@ namespace Deadfreight.Player
         private PlayerState _state;
         private PlayerSeating _seating;
         private MovementSettings _movement;
+        private float _walkClipSpeed, _runClipSpeed, _sprintClipSpeed;   // m/s, read from the [RM] clips
 
         // Parameter hashes (0 = the Animator doesn't have it; skipped)
         private int _moveSpeed, _moveX, _moveY;
@@ -162,6 +164,14 @@ namespace Deadfreight.Player
             _movement = GetComponent<PlayerMotor>().Settings;
             if (_movement == null)
                 Debug.LogError($"[PlayerAnimator] PlayerMotor on {name} has no MovementSettings: no locomotion.", this);
+
+            _walkClipSpeed = ClipSpeed(walkClip, "Walk Clip");
+            _runClipSpeed = ClipSpeed(runClip, "Run Clip");
+            _sprintClipSpeed = ClipSpeed(sprintClip, "Sprint Clip");
+
+            // TEMP (remove once checked): compare with the old hand-typed values 1.8 / 3.795 / 5.693.
+            Debug.Log($"[PlayerAnimator] Clip speeds (m/s): walk {_walkClipSpeed:0.###}, run {_runClipSpeed:0.###}, " +
+                      $"sprint {_sprintClipSpeed:0.###}. Body human scale: {_animator.humanScale:0.###}", this);
         }
 
         public override void OnNetworkSpawn()
@@ -319,12 +329,31 @@ namespace Deadfreight.Player
             if (gait < 0.1f) return 1f;
 
             float clipSpeed;
-            if (gait <= 1f) clipSpeed = walkClipSpeed * gait;
-            else if (gait <= 2f) clipSpeed = Mathf.Lerp(walkClipSpeed, runClipSpeed, gait - 1f);
-            else clipSpeed = Mathf.Lerp(runClipSpeed, sprintClipSpeed, gait - 2f);
+            if (gait <= 1f) clipSpeed = _walkClipSpeed * gait;
+            else if (gait <= 2f) clipSpeed = Mathf.Lerp(_walkClipSpeed, _runClipSpeed, gait - 1f);
+            else clipSpeed = Mathf.Lerp(_runClipSpeed, _sprintClipSpeed, gait - 2f);
 
             if (clipSpeed < 0.01f) return 1f;
             return Mathf.Clamp(speed / clipSpeed, playbackRateRange.x, playbackRateRange.y);
+        }
+
+        /// <summary>
+        /// How fast a root-motion clip travels across the ground (m/s): Unity's average root velocity, flattened.
+        /// Should match the Average Velocity the clip's import Inspector shows.
+        /// </summary>
+        private float ClipSpeed(AnimationClip clip, string field)
+        {
+            if (clip == null)
+            {
+                Debug.LogError($"[PlayerAnimator] {name}: no {field}, so feet will slide at that gait.", this);
+                return 0f;
+            }
+
+            Vector3 v = clip.averageSpeed;
+            float speed = new Vector2(v.x, v.z).magnitude;
+            if (speed < 0.01f)
+                Debug.LogError($"[PlayerAnimator] {name}: {field} '{clip.name}' doesn't travel. Use the [RM] (root motion) version.", this);
+            return speed;
         }
 
         /// <summary>

@@ -170,7 +170,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1442470873
+  GlobalObjectIdHash: 1484902325
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -392,10 +392,9 @@ MonoBehaviour:
   holdPoseParam: HoldPose
   isSeatedParam: IsSeated
   locomotionSpeedParam: LocomotionSpeed
-  movementSettings: {fileID: 11400000, guid: 95907c61c2f7e7745a1d4580243751cb, type: 2}
-  walkClipSpeed: 1.8
-  runClipSpeed: 3.795
-  sprintClipSpeed: 5.693
+  walkClip: {fileID: 3094330708855449807, guid: 9259db9271971e54ab8991d4aa53aae2, type: 3}
+  runClip: {fileID: 3094330708855449807, guid: 9500e467e35d4684880037a0762df59b, type: 3}
+  sprintClip: {fileID: 3094330708855449807, guid: 5a0e32c255e96fa4294a09f20c564818, type: 3}
   playbackRateRange: {x: 0.8, y: 1.25}
   locomotionState: Locomotion
   footContact: 0
@@ -560,7 +559,6 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 1
-  movementSettings: {fileID: 11400000, guid: 95907c61c2f7e7745a1d4580243751cb, type: 2}
   crouchVolume: 0.25
   walkVolume: 0.5
   runVolume: 0.8
