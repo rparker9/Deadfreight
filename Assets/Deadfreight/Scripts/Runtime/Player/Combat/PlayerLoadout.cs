@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using UnityEngine;
 using Deadfreight.Combat;
@@ -16,9 +17,12 @@ namespace Deadfreight.Player
     ///
     /// Also the ammo carried for reloading: a reserve per calibre (SERVER-written, in the catalog's calibre
     /// order), up to each calibre's Max Carried. The starting guns' calibres start full.
+    ///
+    /// It's the player's IGunCarrier: a GunLocker moves guns and rounds in and out through it. The locker menu's
+    /// actions come here as the owner's requests, and the server checks the player is in reach of that locker.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerLoadout : NetworkBehaviour
+    public sealed class PlayerLoadout : NetworkBehaviour, IGunCarrier
     {
         /// <summary>InHand when no gun is in hand.</summary>
         public const int Holstered = -1;
@@ -43,7 +47,6 @@ namespace Deadfreight.Player
 
         private NetworkList<int> _reserve;    // rounds carried per calibre, catalog order (server-written)
 
-        private static ushort s_lastSerial;   // server: every gun handed out gets the next serial
         private bool _drewFirstGun;           // owner: drew a gun once the starting guns arrived
 
         // ============================================================
@@ -70,15 +73,19 @@ namespace Deadfreight.Player
         /// <summary>The weapon a gun is, or null for no gun.</summary>
         public WeaponDefinition WeaponOf(GunItem gun) => gun.IsEmpty || catalog == null ? null : catalog.Get(gun.Weapon);
 
+        public WeaponCatalog Catalog => catalog;
+
+        /// <summary>
+        /// SERVER: the rounds actually loaded in a slot's gun right now (the server's magazine count), or -1 if
+        /// unknown. Set by PlayerWeapon; GunItem.Loaded is only the count when the gun arrived.
+        /// </summary>
+        internal Func<int, int> ServerLoadedRounds;
+
         // ============================================================
         // LIFECYCLE
         // ============================================================
 
         private void Awake() => _reserve = new NetworkList<int>();
-
-        // Statics survive Play Mode when domain reload is off; start each session clean.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_lastSerial = 0;
 
         public override void OnNetworkSpawn()
         {
@@ -174,11 +181,80 @@ namespace Deadfreight.Player
                     Debug.LogError($"[PlayerLoadout] {name}: '{weapon.name}' isn't in the Weapon Catalog.", this);
                     return;
                 }
-                gun = new GunItem((short)index, (byte)Mathf.Clamp(loaded, 0, byte.MaxValue), ++s_lastSerial);
+                gun = GunItem.Mint(index, loaded);
             }
 
+            ServerSetGun(slot, gun);
+        }
+
+        // ============================================================
+        // IGunCarrier (SERVER)
+        // ============================================================
+
+        public GunItem ServerGetGun(WeaponDefinition.Slot slot)
+        {
+            GunItem gun = Get(slot);
+            int loaded = ServerLoadedRounds != null ? ServerLoadedRounds((int)slot) : -1;
+            if (!gun.IsEmpty && loaded >= 0) gun.Loaded = (byte)Mathf.Clamp(loaded, 0, byte.MaxValue);
+            return gun;
+        }
+
+        public void ServerSetGun(WeaponDefinition.Slot slot, GunItem gun)
+        {
+            if (!IsServer) return;
             if (slot == WeaponDefinition.Slot.Sidearm) _sidearm.Value = gun;
             else _longGun.Value = gun;
+        }
+
+        // ============================================================
+        // GUN LOCKER (owner requests, checked on the server)
+        // ============================================================
+
+        /// <summary>OWNER: take the gun at this rack place (swapping out what's in its slot).</summary>
+        public void RequestLockerTake(GunLocker locker, int rackIndex)
+        {
+            if (IsOwner && locker != null) LockerTakeRpc(locker, rackIndex);
+        }
+
+        /// <summary>OWNER: put the gun in this slot into the locker.</summary>
+        public void RequestLockerStore(GunLocker locker, WeaponDefinition.Slot slot)
+        {
+            if (IsOwner && locker != null) LockerStoreRpc(locker, (int)slot);
+        }
+
+        /// <summary>OWNER: take as much of this calibre (catalog position) as can be carried.</summary>
+        public void RequestLockerAmmo(GunLocker locker, int calibreIndex)
+        {
+            if (IsOwner && locker != null) LockerAmmoRpc(locker, calibreIndex);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void LockerTakeRpc(NetworkBehaviourReference lockerRef, int rackIndex, RpcParams rpcParams = default)
+        {
+            if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker)) locker.ServerTake(this, rackIndex);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void LockerStoreRpc(NetworkBehaviourReference lockerRef, int slot, RpcParams rpcParams = default)
+        {
+            if (slot < 0 || slot >= SlotCount) return;
+            if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker))
+                locker.ServerStore(this, (WeaponDefinition.Slot)slot);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void LockerAmmoRpc(NetworkBehaviourReference lockerRef, int calibreIndex, RpcParams rpcParams = default)
+        {
+            if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker)) locker.ServerTakeAmmo(this, calibreIndex);
+        }
+
+        /// <summary>SERVER: sent by this player, about a real locker, and they're standing at it.</summary>
+        private bool ServerUsableLocker(NetworkBehaviourReference lockerRef, RpcParams rpcParams, out GunLocker locker)
+        {
+            locker = null;
+            if (rpcParams.Receive.SenderClientId != OwnerClientId) return false;
+            if (!lockerRef.TryGet(out locker) || locker == null) return false;
+            return locker.InReach(transform.position);
         }
 
         /// <summary>SERVER: add rounds to the reserve, up to the calibre's Max Carried. Returns how many fit.</summary>

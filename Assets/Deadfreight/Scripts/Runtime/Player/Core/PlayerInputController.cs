@@ -54,8 +54,9 @@ namespace Deadfreight.Player
             _controls.UI.Enable();
             _controls.UI.Pause.performed += OnPausePressed;
             GamePause.Changed += OnPauseChanged;
+            MenuFocus.Changed += OnPauseChanged;
 
-            SetCursorLocked(!GamePause.IsPaused);
+            UpdateCursor();
         }
 
         public override void OnNetworkDespawn() => CleanupInput();
@@ -67,6 +68,8 @@ namespace Deadfreight.Player
 
             _controls.UI.Pause.performed -= OnPausePressed;
             GamePause.Changed -= OnPauseChanged;
+            MenuFocus.Changed -= OnPauseChanged;
+            MenuFocus.Set(false);   // a menu can't outlive the player using it
             _controls.Dispose(); // also disables all action maps
             _controls = null;
 
@@ -81,13 +84,13 @@ namespace Deadfreight.Player
         {
             if (_controls == null) return;
 
-            // Read input once. Paused = no input at all, but every mode still runs, so the motor keeps
-            // applying gravity and deceleration, the trigger lets go, and the vehicle gets "no throttle".
-            bool paused = GamePause.IsPaused;
-            PlayerInputFrame input = paused ? default : PlayerInputFrame.Read(_controls.Gameplay);
+            // Read input once. Paused, or a menu open = no input at all, but every mode still runs, so the motor
+            // keeps applying gravity and deceleration, the trigger lets go, and the vehicle gets "no throttle".
+            bool blocked = GamePause.IsPaused || MenuFocus.IsOpen;
+            PlayerInputFrame input = blocked ? default : PlayerInputFrame.Read(_controls.Gameplay);
 
             // Camera first so the interaction raycast uses this frame's view.
-            if (!paused && _camera != null)
+            if (!blocked && _camera != null)
                 _camera.ApplyLook(input.Look, Time.deltaTime);
 
             switch (_seat != null ? _seat.Mode : PlayerMode.OnFoot)
@@ -181,10 +184,18 @@ namespace Deadfreight.Player
         // PAUSE
         // ============================================================
 
-        private void OnPausePressed(InputAction.CallbackContext _) => GamePause.Toggle();
+        /// <summary>Esc: closes an open menu (e.g. the gun locker) first, otherwise pauses or unpauses.</summary>
+        private void OnPausePressed(InputAction.CallbackContext _)
+        {
+            if (MenuFocus.IsOpen) MenuFocus.Set(false);
+            else GamePause.Toggle();
+        }
 
         // The cursor has one owner: locked while playing, free while paused or out of the game.
-        private void OnPauseChanged(bool paused) => SetCursorLocked(!paused);
+        private void OnPauseChanged(bool _) => UpdateCursor();
+
+        /// <summary>Locked while playing; free while paused or while a menu is open.</summary>
+        private static void UpdateCursor() => SetCursorLocked(!GamePause.IsPaused && !MenuFocus.IsOpen);
 
         private static void SetCursorLocked(bool locked)
         {

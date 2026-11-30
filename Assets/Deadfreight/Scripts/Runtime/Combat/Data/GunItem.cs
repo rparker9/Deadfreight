@@ -1,5 +1,6 @@
 using System;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace Deadfreight.Combat
 {
@@ -25,6 +26,22 @@ namespace Deadfreight.Combat
 
         /// <summary>No gun.</summary>
         public static GunItem None => new(-1, 0, 0);
+
+        private static ushort s_lastSerial;
+
+        /// <summary>
+        /// SERVER: a new physical gun (a fresh serial). Every gun anywhere (a player's slot, a locker's rack) comes
+        /// from here, so two different guns never share a serial. 0 is kept for "no gun".
+        /// </summary>
+        public static GunItem Mint(int weapon, int loaded)
+        {
+            if (++s_lastSerial == 0) s_lastSerial = 1;
+            return new GunItem((short)weapon, (byte)Mathf.Clamp(loaded, 0, byte.MaxValue), s_lastSerial);
+        }
+
+        // Statics survive Play Mode when domain reload is off; start each session clean.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => s_lastSerial = 0;
 
         public bool IsEmpty => Weapon < 0;
 

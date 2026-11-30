@@ -110,6 +110,9 @@ namespace Deadfreight.Player
         public WeaponDefinition Weapon => _loadout.InHandWeapon;
         /// <summary>OWNER: rounds in the magazine of the gun in hand.</summary>
         public int Ammo => _loadout.InHand == PlayerLoadout.Holstered ? 0 : _ammo[_loadout.InHand];
+        /// <summary>OWNER: rounds in the magazine of the gun in this slot (WeaponDefinition.Slot), in hand or not.</summary>
+        public int AmmoIn(int slot) => slot >= 0 && slot < _ammo.Length ? _ammo[slot] : 0;
+
         /// <summary>Rounds carried for the gun in hand's calibre (not loaded). Synced from the server.</summary>
         public int Reserve => Weapon != null ? _loadout.Reserve(Weapon.calibre) : 0;
         public bool IsReloading => _reloadEndTime >= 0f;
@@ -174,6 +177,7 @@ namespace Deadfreight.Player
         {
             _state = GetComponent<PlayerState>();
             _loadout = GetComponent<PlayerLoadout>();
+            _loadout.ServerLoadedRounds = slot => _validators[slot] != null ? _validators[slot].Ammo : -1;
             _seating = GetComponent<PlayerSeating>();
             _fx = GetComponent<PlayerWeaponFx>();
             if (_fx == null)
