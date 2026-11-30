@@ -6,7 +6,8 @@ namespace Deadfreight.Vehicles
 {
     /// <summary>
     /// SERVER-AUTHORITATIVE seat manager for a vehicle. Goes on the vehicle root (same NetworkObject).
-    /// Pressing E while looking at the vehicle puts you in the nearest free seat.
+    /// Getting in goes through a VehicleDoor (one per seat, each with its own prompt), which asks this to
+    /// put you in its seat.
     ///
     /// The server decides who sits where and writes it to the occupant (ISeatOccupant, the Player's
     /// PlayerState); every machine then places seated players locally (the Player's PlayerSeating).
@@ -14,7 +15,7 @@ namespace Deadfreight.Vehicles
     /// While a driver is seated, this is the vehicle's control source: it hands the
     /// vehicle the driver's latest input. No driver = the vehicle parks.
     /// </summary>
-    public sealed class VehicleSeating : Interactable, IVehicleControlSource
+    public sealed class VehicleSeating : NetworkBehaviour, IVehicleControlSource
     {
         [SerializeField] private VehicleSeat[] seats;
 
@@ -25,8 +26,14 @@ namespace Deadfreight.Vehicles
         private Vehicle _vehicle;
         private VehicleControls _driverControls;
 
-        protected override string DefaultVerb => "Board";
         public VehicleSeat GetSeat(int index) => index >= 0 && index < seats.Length ? seats[index] : null;
+
+        /// <summary>This seat's index in the seats list, or -1 if it isn't listed.</summary>
+        public int IndexOf(VehicleSeat seat) => System.Array.IndexOf(seats, seat);
+
+        /// <summary>Nobody in this seat. Works on every machine (Occupants is synced).</summary>
+        public bool IsFree(int seat) =>
+            seat >= 0 && seat < seats.Length && seat < Occupants.Count && Occupants[seat] == Empty;
 
         // ============================================================
         // LIFECYCLE
@@ -56,22 +63,16 @@ namespace Deadfreight.Vehicles
         }
 
         // ============================================================
-        // INTERACTION (E on the vehicle)
+        // SERVER API
         // ============================================================
 
-        public override bool CanInteractLocal(IInteractor interactor)
+        /// <summary>SERVER: put someone in a specific seat (from its VehicleDoor), if it's free and they aren't seated.</summary>
+        public void ServerEnter(IInteractor interactor, ulong clientId, int seat)
         {
-            var occupant = interactor.NetworkObject.GetComponent<ISeatOccupant>();
-            return occupant != null && !occupant.IsSeated && NearestFreeSeat(interactor.Position) >= 0;
-        }
+            if (!IsServer || !IsFree(seat) || seats[seat] == null) return;
 
-        protected override void OnServerInteract(IInteractor interactor, ulong clientId)
-        {
             var occupant = interactor.NetworkObject.GetComponent<ISeatOccupant>();
             if (occupant == null || occupant.IsSeated) return;
-
-            int seat = NearestFreeSeat(interactor.Position);
-            if (seat < 0) return;
 
             interactor.ServerDrop(); // hands must be free to ride
             Occupants[seat] = clientId;
@@ -80,10 +81,6 @@ namespace Deadfreight.Vehicles
             if (seats[seat].Role == VehicleSeat.SeatRole.Driver)
                 TakeControls();
         }
-
-        // ============================================================
-        // SERVER API
-        // ============================================================
 
         public void ServerExit(ISeatOccupant occupant)
         {
@@ -120,25 +117,6 @@ namespace Deadfreight.Vehicles
                 if (Occupants[i] == clientId && seats[i].Role == VehicleSeat.SeatRole.Driver)
                     return true;
             return false;
-        }
-
-        private int NearestFreeSeat(Vector3 position)
-        {
-            int best = -1;
-            float bestDist = float.MaxValue;
-
-            for (int i = 0; i < seats.Length && i < Occupants.Count; i++)
-            {
-                if (Occupants[i] != Empty || seats[i] == null) continue;
-
-                float d = (seats[i].transform.position - position).sqrMagnitude;
-                if (d < bestDist)
-                {
-                    bestDist = d;
-                    best = i;
-                }
-            }
-            return best;
         }
 
         private void TakeControls()
