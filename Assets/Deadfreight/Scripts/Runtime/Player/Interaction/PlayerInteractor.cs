@@ -377,7 +377,7 @@ namespace Deadfreight.Player
                 if (_held != null && t.IsChildOf(_held.transform)) continue;
                 return hit.collider.GetComponentInParent<NetworkObject>() == target;
             }
-            return false;
+            return true;   // nothing in the way (the target itself may not be on a blocking layer)
         }
 
         private Vector3 ServerEyePosition() => eye.Position;

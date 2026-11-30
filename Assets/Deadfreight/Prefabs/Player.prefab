@@ -136,7 +136,7 @@ MonoBehaviour:
   MaxStableSlopeAngle: 45
   StableGroundLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 769
   DiscreteCollisionEvents: 0
   StepHandling: 1
   MaxStepHeight: 0.3
@@ -298,7 +298,7 @@ MonoBehaviour:
   thirdPersonCollisionRadius: 0.25
   thirdPersonCollisionMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 257
   viewBlendTime: 0.35
 --- !u!114 &5028880458671205347
 MonoBehaviour:
@@ -352,13 +352,13 @@ MonoBehaviour:
     m_Bits: 768
   reachBlockers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 257
   carryDistance: 1.75
   carryUpdateInterval: 0.033333335
   clampToObstacles: 1
   carryObstacleMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 257
   obstaclePadding: 0.15
   ignoreHeldCollision: 1
   throwImpulse: 25
@@ -420,7 +420,7 @@ MonoBehaviour:
     m_Bits: 833
   lineOfSightBlockers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 257
   originTolerance: 3
   hitTolerance: 1.5
   burstAllowance: 2

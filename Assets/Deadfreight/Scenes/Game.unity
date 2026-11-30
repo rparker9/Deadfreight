@@ -507,7 +507,7 @@ MonoBehaviour:
   verb: Pick Up
   priority: 0
   promptAnchor: {fileID: 1464090872}
-  promptAngle: 10
+  promptAngle: 30
   carryFollowSpeed: 40
   carryRotation: {x: 0, y: 0, z: 0}
 --- !u!1 &223258809
@@ -2505,7 +2505,7 @@ MonoBehaviour:
   playerSpawn: {fileID: 1637565307}
   spawnGroundMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 513
   listenAddress: 0.0.0.0
   port: 7777
   maxPlayers: 8
