@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: FootstepsDirt
   m_EditorClassIdentifier: Deadfreight.Audio::Deadfreight.Audio.SoundDef
   clips:
-  - {fileID: 8300000, guid: b7d0d41938df17b40a9e5be195eb4b5e, type: 3}
-  - {fileID: 8300000, guid: c48c5c064fca78043b6153970aceb84a, type: 3}
-  - {fileID: 8300000, guid: 0911dc27a579a984b83d008e4589f009, type: 3}
-  - {fileID: 8300000, guid: 0fc33fd36d2ffc84cb4a5a994d8032f5, type: 3}
+  - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
+  - {fileID: 8300000, guid: 203ac8b6f07070e4f93f1c1a6fff06c3, type: 3}
+  - {fileID: 8300000, guid: ac6649006dbee9e4685752e124111da7, type: 3}
+  - {fileID: 8300000, guid: f42914d98b070f741b2feee96a2988ee, type: 3}
   output: {fileID: -2690802089405235076, guid: b02ad9b2b029e1b42a5173b49ada3bd7, type: 2}
   volumeMin: 0.85
   volumeMax: 1

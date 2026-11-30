@@ -170,7 +170,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1484902325
+  GlobalObjectIdHash: 1442470873
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -414,7 +414,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
-  weapon: {fileID: 11400000, guid: 69d49c25c270d4b4dbb985a9932cbb44, type: 2}
+  weapon: {fileID: 11400000, guid: 7e32111b75fb09745badc886cc7791fb, type: 2}
   eye: {fileID: 5164063342185096184}
   cameraController: {fileID: 7672420752586634341}
   hitMask:
@@ -542,7 +542,7 @@ MonoBehaviour:
   weaponTypeParam: WeaponType
   isAimingParam: IsAiming
   isReloadingParam: IsReloading
-  reloadSpeedParam: ReloadSpeed
+  reloadProgressParam: ReloadProgress
 --- !u!114 &6914431616087682025
 MonoBehaviour:
   m_ObjectHideFlags: 0

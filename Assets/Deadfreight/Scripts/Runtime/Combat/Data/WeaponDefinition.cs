@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Deadfreight.Audio;
 using Deadfreight.Core;
@@ -93,8 +94,6 @@ namespace Deadfreight.Combat
         [Header("View: Third Person (body animation)")]
         [Tooltip("Which body animations to use")]
         public HoldType holdType = HoldType.Rifle;
-        [Tooltip("Length of this hold type's reload clip. The clip is sped up or slowed to fit Reload Time.")]
-        [Unit("s")][Min(0.1f)] public float bodyReloadClipLength = 2.5f;
         [Tooltip("Small extra offset on the body's aim (pitch down, yaw right). Normally 0: the body lines the barrel up on its own.")]
         [Unit("°")] public Vector2 bodyAimCorrection = Vector2.zero;
 
@@ -120,10 +119,20 @@ namespace Deadfreight.Combat
         [Header("Sound (cosmetic, local only)")]
         [Tooltip("Played on every machine once per shot (not per pellet).")]
         public SoundDef fireSound;
-        [Tooltip("Played on every machine when a reload starts.")]
-        public SoundDef reloadSound;
+        [Tooltip("Sounds through the reload, each at a point in it: 0 = start, 1 = end (e.g. mag out 0.15, mag in " +
+                 "0.55, slide 0.85). Both reload animations follow the same progress, so a cue stays on its moment " +
+                 "whatever Reload Time is. Cues right at 1 may not play: the reload ends that frame.")]
+        public ReloadCue[] reloadSounds = new ReloadCue[0];
         [Tooltip("Played where each bullet or projectile hits a surface.")]
         public SoundDef impactSound;
+
+        /// <summary>One reload sound and when it plays, as a fraction of the reload (0 start, 1 end).</summary>
+        [Serializable]
+        public struct ReloadCue
+        {
+            [Range(0f, 1f)] public float at;
+            public SoundDef sound;
+        }
 
         public float DamageAt(float distance) => damage * falloff.Evaluate(Mathf.Clamp01(distance / range));
 
@@ -131,8 +140,11 @@ namespace Deadfreight.Combat
         {
             if (fireSound == null)
                 Debug.LogWarning($"[WeaponDefinition] {name}: no Fire Sound, so its shots are silent.", this);
-            if (reloadSound == null)
-                Debug.LogWarning($"[WeaponDefinition] {name}: no Reload Sound, so its reloads are silent.", this);
+            if (reloadSounds.Length == 0)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Reload Sounds, so its reloads are silent.", this);
+            for (int i = 0; i < reloadSounds.Length; i++)
+                if (reloadSounds[i].sound == null)
+                    Debug.LogWarning($"[WeaponDefinition] {name}: Reload Sounds element {i} has no sound.", this);
             if (impactSound == null)
                 Debug.LogWarning($"[WeaponDefinition] {name}: no Impact Sound, so its hits are silent.", this);
         }

@@ -17,6 +17,8 @@ namespace Deadfreight.Player
     ///   Gait (float: 0 still, 1 walk, 2 run), Aiming, Crouching, Armed (bools), Fire, Reload (triggers),
     ///   StrideCycle (float 0..1): the Motion Time of the looping states (Locomotion, Crouch, Aim), so the
     ///   arms' walk cycle follows the body's stride clock (see FollowStride) instead of running on its own.
+    ///   Reloading (bool) and ReloadProgress (float 0..1, the Reload state's Motion Time): the reload fills exactly
+    ///   Reload Time and leaves when the reload ends, like the third-person body's.
     /// A state tagged "Hidden" means the arms are put away: nothing is drawn.
     /// </summary>
     [DisallowMultipleComponent]
@@ -31,6 +33,8 @@ namespace Deadfreight.Player
         private static readonly int FireId = Animator.StringToHash("Fire");
         private static readonly int ReloadId = Animator.StringToHash("Reload");
         private static readonly int StrideCycleId = Animator.StringToHash("StrideCycle");
+        private static readonly int ReloadingId = Animator.StringToHash("Reloading");
+        private static readonly int ReloadProgressId = Animator.StringToHash("ReloadProgress");
 
         /// <summary>How fast the arms' cycle pulls onto the body's stride when you start moving (per second).</summary>
         private const float StrideLockRate = 8f;
@@ -118,6 +122,13 @@ namespace Deadfreight.Player
 
             _cycle = Mathf.Repeat(_cycle, 1f);
             animator.SetFloat(StrideCycleId, _cycle);
+        }
+
+        /// <summary>Called every frame: the reload's progress (PlayerWeapon.ReloadProgress) drives the Reload state.</summary>
+        public void SetReload(bool reloading, float progress)
+        {
+            animator.SetBool(ReloadingId, reloading);
+            animator.SetFloat(ReloadProgressId, progress);
         }
 
         public void PlayFire() => animator.SetTrigger(FireId);

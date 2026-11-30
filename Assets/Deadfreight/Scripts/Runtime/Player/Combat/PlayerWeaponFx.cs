@@ -84,7 +84,30 @@ namespace Deadfreight.Player
             PlayFromGun(_weapon.Weapon != null ? _weapon.Weapon.fireSound : null);
         }
 
-        private void OnReloadStarted() => PlayFromGun(_weapon.Weapon != null ? _weapon.Weapon.reloadSound : null);
+        // ---- Reload sounds ----
+        private const float NotReloading = 2f;
+        private float _lastReloadProgress = NotReloading;   // progress already played up to; NotReloading = idle
+
+        private void OnReloadStarted() => _lastReloadProgress = -1f;   // so a cue at 0 plays too
+
+        /// <summary>Each reload cue plays as the reload's progress passes its point. Stops if the reload does.</summary>
+        private void Update()
+        {
+            if (_lastReloadProgress == NotReloading) return;
+
+            WeaponDefinition def = _weapon.Weapon;
+            if (def == null || !_weapon.IsReloadingShown)
+            {
+                _lastReloadProgress = NotReloading;
+                return;
+            }
+
+            float progress = _weapon.ReloadProgress;
+            foreach (WeaponDefinition.ReloadCue cue in def.reloadSounds)
+                if (cue.at > _lastReloadProgress && cue.at <= progress)
+                    PlayFromGun(cue.sound);
+            _lastReloadProgress = progress;
+        }
 
         private void OnHitscanShot(ShotHit[] hits)
         {

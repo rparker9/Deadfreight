@@ -58,15 +58,15 @@ namespace Deadfreight.Player
         [SerializeField] private string weaponTypeParam = "WeaponType";
         [SerializeField] private string isAimingParam = "IsAiming";
         [SerializeField] private string isReloadingParam = "IsReloading";
-        [Tooltip("Float: reload clip speed, so the clip lasts exactly Reload Time")]
-        [SerializeField] private string reloadSpeedParam = "ReloadSpeed";
+        [Tooltip("Float 0..1: the reload states' Motion Time, so the clip fills exactly Reload Time")]
+        [SerializeField] private string reloadProgressParam = "ReloadProgress";
 
         private PlayerWeapon _weapon;
         private PlayerState _state;
         private WeaponModel _model;
 
         private int _layer = -1;
-        private int _weaponType, _isAiming, _isReloading, _reloadSpeed;
+        private int _weaponType, _isAiming, _isReloading, _reloadProgress;
 
         private readonly WeaponKick _kick = new();
         private float _weight;   // upper-body layer weight, 0..1
@@ -90,7 +90,7 @@ namespace Deadfreight.Player
                 _weaponType = Param(weaponTypeParam);
                 _isAiming = Param(isAimingParam);
                 _isReloading = Param(isReloadingParam);
-                _reloadSpeed = Param(reloadSpeedParam);
+                _reloadProgress = Param(reloadProgressParam);
             }
 
             WeaponDefinition def = _weapon.Weapon;
@@ -146,7 +146,7 @@ namespace Deadfreight.Player
             if (_weaponType != 0) animator.SetInteger(_weaponType, (int)def.holdType);
             if (_isAiming != 0) animator.SetBool(_isAiming, aiming);
             if (_isReloading != 0) animator.SetBool(_isReloading, reloading);
-            if (_reloadSpeed != 0) animator.SetFloat(_reloadSpeed, def.bodyReloadClipLength / Mathf.Max(def.reloadTime, 0.1f));
+            if (_reloadProgress != 0) animator.SetFloat(_reloadProgress, _weapon.ReloadProgress);
 
             // Left hand on the fore-end, except while reloading (the clip moves it to the magazine).
             if (leftHandIK != null)

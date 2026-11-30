@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: PistolFire
   m_EditorClassIdentifier: Deadfreight.Audio::Deadfreight.Audio.SoundDef
   clips:
-  - {fileID: 8300000, guid: 600a6de09c5bdd14f88dc44f52d801fa, type: 3}
+  - {fileID: 8300000, guid: 99348524f0ef5b3469b6d1976f17370c, type: 3}
+  - {fileID: 8300000, guid: 0910b552636052c42a5d5fb6d168dc27, type: 3}
+  - {fileID: 8300000, guid: 8115c336b0fa59f41b1cb0af599a2271, type: 3}
   output: {fileID: 5912075751707633521, guid: b02ad9b2b029e1b42a5173b49ada3bd7, type: 2}
   volumeMin: 0.9
   volumeMax: 1

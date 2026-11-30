@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: BulletImpact
   m_EditorClassIdentifier: Deadfreight.Audio::Deadfreight.Audio.SoundDef
   clips:
-  - {fileID: 8300000, guid: ad6c0b4fc2481b6469a3ae809cd45493, type: 3}
+  - {fileID: 8300000, guid: 3d8f480d252db9449b2f978284506f8e, type: 3}
+  - {fileID: 8300000, guid: 79e6e1370ee1ca747b469e68d0dcb0fe, type: 3}
+  - {fileID: 8300000, guid: b796f7e3b1a4d7344b7ee8d6c077a68f, type: 3}
   output: {fileID: 5912075751707633521, guid: b02ad9b2b029e1b42a5173b49ada3bd7, type: 2}
   volumeMin: 0.9
   volumeMax: 1

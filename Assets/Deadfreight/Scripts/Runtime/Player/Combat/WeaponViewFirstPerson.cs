@@ -252,6 +252,7 @@ namespace Deadfreight.Player
             float gait = onFoot ? Mathf.Min(_body.Gait, 2f) : 0f;   // the clips have walk and run; sprint uses run
             _arms.SetState(gait, armed && _weapon.IsAiming, onFoot && _state.IsCrouching.Value, armed, dt);
             _arms.FollowStride(onFoot && _body.IsStepping, _body.StrideCycle, dt);
+            _arms.SetReload(_weapon.IsReloading, _weapon.ReloadProgress);
 
             _model.transform.SetLocalPositionAndRotation(def.armsGripPosition, Quaternion.Euler(def.armsGripRotation));
 

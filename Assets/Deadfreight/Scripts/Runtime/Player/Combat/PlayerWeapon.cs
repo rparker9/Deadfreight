@@ -65,6 +65,7 @@ namespace Deadfreight.Player
         private int _ammo;
         private float _nextFireTime;
         private float _reloadEndTime = -1f;
+        private float _reloadSeenTime;        // all machines: when this machine saw the current reload start
         private bool _triggerHeld;
         private bool _semiAutoLatched;
         private float _aimStartTime = float.NegativeInfinity;
@@ -103,6 +104,15 @@ namespace Deadfreight.Player
         public bool IsAiming => _aiming.Value;
         /// <summary>Reloading as everyone sees it: exact on the owner, synced for everyone else.</summary>
         public bool IsReloadingShown => IsOwner ? IsReloading : _reloading.Value;
+
+        /// <summary>
+        /// How far through the reload, 0..1, on every machine (counted from when this machine saw it start), and 1
+        /// when not reloading. The one reload clock: both reload animations and the reload sounds follow it, so
+        /// Reload Time is the only reload duration.
+        /// </summary>
+        public float ReloadProgress => IsReloadingShown && weapon != null
+            ? Mathf.Clamp01((Time.time - _reloadSeenTime) / Mathf.Max(weapon.reloadTime, 0.01f))
+            : 1f;
 
         /// <summary>The player's mode (on foot, driver, passenger). Seats are server-written, so this works everywhere.</summary>
         private PlayerMode Mode => _seating != null ? _seating.Mode : PlayerMode.OnFoot;
@@ -155,7 +165,9 @@ namespace Deadfreight.Player
         /// <summary>Everyone but the owner: a reload started (the owner raised ReloadStarted in Reload()).</summary>
         private void OnReloadingChanged(bool was, bool now)
         {
-            if (!IsOwner && now) ReloadStarted?.Invoke();
+            if (IsOwner || !now) return;
+            _reloadSeenTime = Time.time;
+            ReloadStarted?.Invoke();
         }
 
         private void Update()
@@ -219,6 +231,7 @@ namespace Deadfreight.Player
         {
             if (!IsOwner || weapon == null || IsReloading || IsDrawing || _ammo >= weapon.magazineSize) return;
             _reloadEndTime = Time.time + weapon.reloadTime;
+            _reloadSeenTime = Time.time;
             ReloadServerRpc();
             ReloadStarted?.Invoke();
         }

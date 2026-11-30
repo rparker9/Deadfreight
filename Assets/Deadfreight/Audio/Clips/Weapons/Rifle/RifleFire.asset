@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: RifleFire
   m_EditorClassIdentifier: Deadfreight.Audio::Deadfreight.Audio.SoundDef
   clips:
-  - {fileID: 8300000, guid: e786c85d954c4b24099396815f1460cb, type: 3}
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
   output: {fileID: 5912075751707633521, guid: b02ad9b2b029e1b42a5173b49ada3bd7, type: 2}
   volumeMin: 0.9
   volumeMax: 1
