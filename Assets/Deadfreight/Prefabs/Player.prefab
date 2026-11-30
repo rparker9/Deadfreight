@@ -349,10 +349,10 @@ MonoBehaviour:
   maxReachDistance: 3
   interactMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 768
   reachBlockers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 1
   carryDistance: 1.75
   carryUpdateInterval: 0.033333335
   clampToObstacles: 1
@@ -417,7 +417,7 @@ MonoBehaviour:
   cameraController: {fileID: 7672420752586634341}
   hitMask:
     serializedVersion: 2
-    m_Bits: 65
+    m_Bits: 833
   lineOfSightBlockers:
     serializedVersion: 2
     m_Bits: 1

@@ -21,6 +21,7 @@ namespace Deadfreight.Player
     {
         [Header("Reach")]
         [SerializeField] private float maxReachDistance = 3.0f;
+        [Tooltip("Interactables on these layers can be selected")]
         [SerializeField] private LayerMask interactMask = ~0;
         [Tooltip("What blocks reach on the server (line of sight from the eye to the target)")]
         [SerializeField] private LayerMask reachBlockers = ~0;
@@ -132,22 +133,59 @@ namespace Deadfreight.Player
         // LOOK TARGET & PROMPT (owner)
         // ============================================================
 
+        /// <summary>
+        /// The Interactable you're looking toward: within reach, its PromptPoint within its Prompt Angle of your
+        /// view, and nothing in the way. Highest Priority wins, then whichever is closest to the centre of view.
+        /// No collider needs to be under the crosshair.
+        /// </summary>
         private Interactable FindLookedAt()
         {
             Transform cam = cameraController.Camera.transform;
-            if (!Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, maxReachDistance,
-                                 interactMask, QueryTriggerInteraction.Ignore))
-                return null;
+            Vector3 origin = cam.position;
+            Vector3 forward = cam.forward;
 
-            // Interactables can sit on the hit collider or any parent (e.g. the vehicle root).
             Interactable best = null;
-            foreach (var candidate in hit.collider.GetComponentsInParent<Interactable>())
+            float bestOff = float.MaxValue;   // angle off the view, as a fraction of the candidate's Prompt Angle
+
+            foreach (Interactable candidate in Interactable.All)
             {
+                if ((interactMask & (1 << candidate.gameObject.layer)) == 0) continue;
                 if (!IsUsable(candidate) || !candidate.CanInteractLocal(this)) continue;
-                if (best == null || candidate.Priority > best.Priority)
+
+                Vector3 toPoint = candidate.PromptPoint - origin;
+                float sqrDistance = toPoint.sqrMagnitude;
+                if (sqrDistance > maxReachDistance * maxReachDistance || sqrDistance < 1e-6f) continue;
+
+                float off = Vector3.Angle(forward, toPoint) / candidate.PromptAngle;
+                if (off > 1f) continue;   // not looking toward it
+
+                bool better = best == null
+                              || candidate.Priority > best.Priority
+                              || (candidate.Priority == best.Priority && off < bestOff);
+
+                // Line of sight last: it's the only raycast, and only for a candidate that would win.
+                if (better && CanSee(origin, candidate))
+                {
                     best = candidate;
+                    bestOff = off;
+                }
             }
             return best;
+        }
+
+        /// <summary>Nothing between the eye and the target's PromptPoint except the target itself, us, or what we hold.</summary>
+        private bool CanSee(Vector3 origin, Interactable target)
+        {
+            Vector3 toPoint = target.PromptPoint - origin;
+            float distance = toPoint.magnitude;
+            if (!Physics.Raycast(origin, toPoint / distance, out RaycastHit hit, distance, reachBlockers,
+                                 QueryTriggerInteraction.Ignore))
+                return true;
+
+            Transform t = hit.collider.transform;
+            return t.IsChildOf(transform)
+                || (_held != null && t.IsChildOf(_held.transform))
+                || hit.collider.GetComponentInParent<NetworkObject>() == target.NetworkObject;
         }
 
         /// <summary>Hands full: you can still use things, but not pick up a second object.</summary>
