@@ -17,6 +17,12 @@ namespace Deadfreight.Vehicles
     /// The engine only runs while someone drives: start and stop sounds, and the loops fade in and out.
     ///
     /// Doors: someone getting in or out plays the door opening, then closing, at that seat's VehicleDoor.
+    ///
+    /// Tyres and brakes (a loop each, from the middle of the vehicle):
+    ///  - Skid: follows how hard the worst wheel is sliding (the server works it out from the wheels).
+    ///  - Brake squeal: like real brakes, only while slowing through low speed with the brake on, near the end of a
+    ///    stop. Not at speed, not once stopped, and only on some stops (decided per machine, so players can differ).
+    /// Impacts: each collision the server reports (Vehicle.ImpactSeen), light or heavy by speed, at the contact point.
     /// </summary>
     public sealed class VehicleAudio : VehicleModule
     {
@@ -46,11 +52,36 @@ namespace Deadfreight.Vehicles
         [Tooltip("Time between a door opening and closing as someone gets in or out.")]
         [Unit("s")][SerializeField, Min(0f)] private float doorCloseDelay = 0.7f;
 
+        [Header("Tyres")]
+        [Tooltip("Loop played while skidding, louder the harder the slide.")]
+        [SerializeField] private SoundDef skidLoop;
+        [Tooltip("A wheel sliding at x (m/s) starts to skid; at y it's a full skid. The worst wheel counts.")]
+        [Unit("m/s")][SerializeField] private Vector2 skidSlideSpeeds = new(1.5f, 5f);
+
+        [Header("Brake squeal")]
+        [Tooltip("Loop played while the brakes squeal.")]
+        [SerializeField] private SoundDef brakeSqueal;
+        [Tooltip("Squeals while braking between these speeds: it starts as you slow below y and dies out by x.")]
+        [Unit("m/s")][SerializeField] private Vector2 squealSpeeds = new(0.4f, 4f);
+        [Tooltip("Chance that a stop squeals at all, so it isn't every time.")]
+        [SerializeField, Range(0f, 1f)] private float squealChance = 0.5f;
+
+        [Header("Impacts")]
+        [SerializeField] private SoundDef impactLight;
+        [SerializeField] private SoundDef impactHeavy;
+        [Tooltip("Collisions at least this fast use the heavy sound; slower ones the light sound, quieter the slower.")]
+        [Unit("m/s")][SerializeField, Min(0f)] private float heavyImpactSpeed = 8f;
+
         private const float RevSmoothing = 0.12f;    // s: engine inertia, also softens the drop at each shift
         private const float SpeedSmoothing = 0.1f;   // s: movement on clients arrives in steps
         private const float EngineFade = 0.4f;       // s: loops fading in or out
         private const float ThrottleLoad = 0.15f;    // extra made-up RPM with the gas fully held
         private const float OffGasVolume = 0.7f;     // the driving loop's volume off the gas (1 on it)
+        private const float SkidAttack = 0.05f;      // s: skids start almost at once...
+        private const float SkidRelease = 0.25f;     // s: ...and die away a little slower
+        private const float SquealFade = 0.15f;      // s
+        private const float BrakeOn = 0.3f;          // brake amount that counts as braking
+        private const float ImpactCooldown = 0.15f;  // s: one crash reports several contacts; one sound for them
 
         private VehicleEngine _engine;
         private VehicleSeating _seating;
@@ -65,6 +96,12 @@ namespace Deadfreight.Vehicles
         private float _rev;                               // made-up RPM, 0..1, smoothed
         private Vector3 _lastPosition;
         private float _speed;                             // m/s along the vehicle's forward, as it moves here
+
+        private AudioSource _skid, _squeal;               // on a child at the middle of the vehicle
+        private float _skidVolume, _squealVolume;
+        private float _skidLevel, _squealLevel;           // 0..1, smoothed
+        private bool _inStop, _squealThisStop;
+        private float _nextImpactTime;
 
         private Transform[] _doorPoints;                  // per seat: its door, or the seat itself
         private int[] _seatState;                         // per seat: -1 unknown yet, 0 free, 1 taken
@@ -84,11 +121,23 @@ namespace Deadfreight.Vehicles
             Require(engineStop, "Engine Stop");
             Require(doorOpen, "Door Open");
             Require(doorClose, "Door Close");
+            Require(skidLoop, "Skid Loop");
+            Require(brakeSqueal, "Brake Squeal");
+            Require(impactLight, "Impact Light");
+            Require(impactHeavy, "Impact Heavy");
+
+            Vehicle.ImpactSeen += OnImpact;
+
+            // Tyre and brake loops play from the middle of the vehicle, not the engine.
+            var tyres = new GameObject("Tyre Audio").transform;
+            tyres.SetParent(Vehicle.transform, false);
+            if (skidLoop != null) _skid = MakeLoop(tyres.gameObject, skidLoop, spatial: true, out _skidVolume);
+            if (brakeSqueal != null) _squeal = MakeLoop(tyres.gameObject, brakeSqueal, spatial: true, out _squealVolume);
 
             if (_engine == null || idleLoop == null || driveLoop == null || driveLoopInterior == null) return;
-            _idle = MakeLoop(idleLoop, spatial: true, out _idleVolume);
-            _drive = MakeLoop(driveLoop, spatial: true, out _driveVolume);
-            _driveInside = MakeLoop(driveLoopInterior, spatial: false, out _insideVolume);
+            _idle = MakeLoop(gameObject, idleLoop, spatial: true, out _idleVolume);
+            _drive = MakeLoop(gameObject, driveLoop, spatial: true, out _driveVolume);
+            _driveInside = MakeLoop(gameObject, driveLoopInterior, spatial: false, out _insideVolume);
             _ready = _idle != null && _drive != null && _driveInside != null;
         }
 
@@ -97,10 +146,15 @@ namespace Deadfreight.Vehicles
             if (sound == null) Debug.LogError($"[VehicleAudio] {Vehicle.name}: no {field}.", this);
         }
 
-        /// <summary>A looping source on this object, silent until Present turns it up.</summary>
-        private AudioSource MakeLoop(SoundDef sound, bool spatial, out float fullVolume)
+        private void OnDestroy()
         {
-            var source = gameObject.AddComponent<AudioSource>();
+            if (Vehicle != null) Vehicle.ImpactSeen -= OnImpact;
+        }
+
+        /// <summary>A looping source on that object, silent until Present turns it up.</summary>
+        private static AudioSource MakeLoop(GameObject on, SoundDef sound, bool spatial, out float fullVolume)
+        {
+            var source = on.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.dopplerLevel = 0f;
             fullVolume = 0f;
@@ -119,6 +173,13 @@ namespace Deadfreight.Vehicles
         {
             state.EngineOn = Vehicle.HasControlSource;
             state.Throttle = state.EngineOn ? Mathf.Abs(controls.Throttle) : 0f;
+
+            // The wheels ran before us (Order): the worst slide this step.
+            float skid = 0f;
+            foreach (VehicleWheel wheel in Vehicle.Wheels)
+                if (wheel.IsGrounded)
+                    skid = Mathf.Max(skid, Mathf.InverseLerp(skidSlideSpeeds.x, skidSlideSpeeds.y, wheel.SkidSpeed));
+            state.Skid = skid;
         }
 
         // ============================================================
@@ -132,6 +193,7 @@ namespace Deadfreight.Vehicles
             UpdateSpeed(dt);
             UpdateDoors();
             if (_ready) UpdateEngine(state, dt);
+            UpdateTyres(state, dt);
         }
 
         /// <summary>The first frame: take things as they are, so a late joiner hears no start or door sounds.</summary>
@@ -148,6 +210,8 @@ namespace Deadfreight.Vehicles
                 _drive.Play();
                 _driveInside.Play();
             }
+            if (_skid != null) _skid.Play();
+            if (_squeal != null) _squeal.Play();
 
             int seats = _seating != null ? _seating.SeatCount : 0;
             _seatState = new int[seats];
@@ -203,6 +267,54 @@ namespace Deadfreight.Vehicles
             _driveInside.volume = inside ? _insideVolume * _engineLevel * driving * onGas : 0f;
             _drive.pitch = pitch;
             _driveInside.pitch = pitch;
+        }
+
+        /// <summary>Skid from the synced slide; brake squeal from the synced brake and how fast we're going here.</summary>
+        private void UpdateTyres(in VehicleNetState state, float dt)
+        {
+            if (_skid != null)
+            {
+                float time = state.Skid > _skidLevel ? SkidAttack : SkidRelease;
+                _skidLevel = Mathf.MoveTowards(_skidLevel, state.Skid, dt / time);
+                _skid.volume = _skidVolume * _skidLevel;
+                _skid.pitch = Mathf.Lerp(0.9f, 1.1f, _skidLevel);
+            }
+
+            if (_squeal != null)
+            {
+                // A stop begins when we're braking and slow below the top of the squeal range; it ends when the
+                // brake comes off or we speed back up. Each stop rolls once for whether it squeals.
+                float speed = Mathf.Abs(_speed);
+                bool braking = state.Brake >= BrakeOn;
+                if (!braking || speed > squealSpeeds.y)
+                {
+                    _inStop = false;
+                }
+                else if (!_inStop)
+                {
+                    _inStop = true;
+                    _squealThisStop = Random.value < squealChance;
+                }
+
+                // Loudest in the middle of the range: fades in below the top, out toward the bottom.
+                float inRange = Mathf.InverseLerp(squealSpeeds.y, squealSpeeds.y * 0.6f, speed)
+                              * Mathf.InverseLerp(squealSpeeds.x, squealSpeeds.x * 2f, speed);
+                float target = _inStop && _squealThisStop ? state.Brake * inRange : 0f;
+                _squealLevel = Mathf.MoveTowards(_squealLevel, target, dt / SquealFade);
+                _squeal.volume = _squealVolume * _squealLevel;
+            }
+        }
+
+        /// <summary>The server reported a collision (every machine): light or heavy, at the contact point.</summary>
+        private void OnImpact(Vector3 point, float speed)
+        {
+            if (Time.time < _nextImpactTime) return;
+            _nextImpactTime = Time.time + ImpactCooldown;
+
+            bool heavy = speed >= heavyImpactSpeed;
+            SoundDef sound = heavy ? impactHeavy : impactLight;
+            float volume = heavy ? 1f : Mathf.Lerp(0.4f, 1f, Mathf.InverseLerp(0f, heavyImpactSpeed, speed));
+            if (sound != null) AudioService.PlayAt(sound, point, volume);
         }
 
         /// <summary>Someone got in or out of a seat: that door opens, then closes.</summary>

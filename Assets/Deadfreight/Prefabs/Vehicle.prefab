@@ -3306,6 +3306,14 @@ MonoBehaviour:
   doorOpen: {fileID: 11400000, guid: 76ae8b9c3860ec74b863b9184b99b0b1, type: 2}
   doorClose: {fileID: 11400000, guid: c98c80af6d3ec1846a35f267f8580714, type: 2}
   doorCloseDelay: 0.7
+  skidLoop: {fileID: 11400000, guid: 2ad40963665ddd148934888547af8813, type: 2}
+  skidSlideSpeeds: {x: 6, y: 8}
+  brakeSqueal: {fileID: 11400000, guid: 7a5b3949a65c7be47ac0708b6594a441, type: 2}
+  squealSpeeds: {x: 0.4, y: 5}
+  squealChance: 0.8
+  impactLight: {fileID: 11400000, guid: 78c38c4610906d14ab58ff930f89db8f, type: 2}
+  impactHeavy: {fileID: 11400000, guid: cb28bd5cc9986594e8668996025c7c45, type: 2}
+  heavyImpactSpeed: 12
 --- !u!1 &9009850909067709847
 GameObject:
   m_ObjectHideFlags: 0

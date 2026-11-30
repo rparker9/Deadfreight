@@ -46,6 +46,12 @@ namespace Deadfreight.Vehicles
         public event Action<VehicleImpact> Impacted;
 
         /// <summary>
+        /// EVERY MACHINE: a collision at or above impactSpeedThreshold (contact point, speed), relayed from the server.
+        /// For sounds and effects only; gameplay uses the server's Impacted.
+        /// </summary>
+        public event Action<Vector3, float> ImpactSeen;
+
+        /// <summary>
         /// Tilted past tipAngle.
         /// </summary>
         public event Action Tipped;
@@ -157,7 +163,12 @@ namespace Deadfreight.Vehicles
 
             RecordImpactForDebug(impact);
             Impacted?.Invoke(impact);
+            ImpactSeenRpc(impact.Point, impact.Speed);
         }
+
+        /// <summary>Everyone hears and sees the hit. Unreliable: a lost one is just a missed sound.</summary>
+        [Rpc(SendTo.Everyone, Delivery = RpcDelivery.Unreliable)]
+        private void ImpactSeenRpc(Vector3 point, float speed) => ImpactSeen?.Invoke(point, speed);
 
         // ============================================================
         // SERVER API

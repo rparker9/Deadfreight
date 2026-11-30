@@ -54,6 +54,15 @@ namespace Deadfreight.Vehicles
         public float ContactSpeed { get; private set; }
         public float SlipSpeed { get; private set; }
 
+        /// <summary>
+        /// Server: how fast the tyre is sliding over the ground (m/s), for skid sounds. The worst of: sliding
+        /// sideways, sliding forward on a locked wheel (handbrake off the gas), and spinning (drive beyond grip).
+        /// </summary>
+        public float SkidSpeed { get; private set; }
+
+        /// <summary>A spinning wheel counts as sliding this fast (m/s): it has no real slide speed of its own.</summary>
+        private const float SpinSkidSpeed = 4f;
+
         private readonly RaycastHit[] _hits = new RaycastHit[8];
         private RaycastHit _hit;
         private float _lastCompression;
@@ -82,7 +91,7 @@ namespace Deadfreight.Vehicles
             if (!UpdateContact(dt))
             {
                 // Reset values for debug
-                LastSideForce = LastRollForce = LastDriveForce = ContactSpeed = SlipSpeed = 0f;
+                LastSideForce = LastRollForce = LastDriveForce = ContactSpeed = SlipSpeed = SkidSpeed = 0f;
                 return;
             }
 
@@ -128,6 +137,12 @@ namespace Deadfreight.Vehicles
             LastDriveForce = drive;
             ContactSpeed = forwardSpeed;
             SlipSpeed = sideSpeed;
+
+            bool locked = HandbrakeInput > 0.5f && Mathf.Abs(DriveForce) < 1f;
+            bool spinning = Mathf.Abs(DriveForce) > driveMax;
+            SkidSpeed = Mathf.Max(Mathf.Abs(sideSpeed),
+                                  locked ? Mathf.Abs(forwardSpeed) : 0f,
+                                  spinning ? SpinSkidSpeed : 0f);
         }
 
         /// <summary>

@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.48333207, g: 0.5066634, b: 0.43666336, a: 1}
+  m_FogColor: {r: 0.47999847, g: 0.51999617, b: 0.59999543, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.004083554
+  m_FogDensity: 0.0026844463
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.3133298, g: 0.34999466, b: 0.31332827, a: 1}
-  m_AmbientEquatorColor: {r: 0.29999772, g: 0.30666262, b: 0.24999619, a: 1}
-  m_AmbientGroundColor: {r: 0.10333206, g: 0.10999847, b: 0.076665655, a: 1}
+  m_AmbientSkyColor: {r: 0.33332825, g: 0.37665954, b: 0.466658, a: 1}
+  m_AmbientEquatorColor: {r: 0.29999772, g: 0.29999542, b: 0.32666108, a: 1}
+  m_AmbientGroundColor: {r: 0.09333206, g: 0.08333206, b: 0.06833244, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -2365,8 +2365,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.9912275, g: 0.88420635, b: 0.67911637, a: 1}
-  m_Intensity: 1.252808
+  m_Color: {r: 1, g: 0.9042064, b: 0.7884127, a: 1}
+  m_Intensity: 1.5918732
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3934,7 +3934,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RegionBuilder
   planSettings: {fileID: 11400000, guid: 007eaf37b5c80414d8f6f9d6d5ddb67d, type: 2}
   buildSettings: {fileID: 11400000, guid: 4a7128911a93d064ab284b14d9c6b0d8, type: 2}
-  region: {fileID: 11400000, guid: 902ba6395fe5e1b4cbfd09bb7167fa22, type: 2}
+  region: {fileID: 11400000, guid: 02a24ff956435a349afcf82e86438db2, type: 2}
   playerSpawn: {fileID: 1637565307}
   vehicle: {fileID: 1123143250}
   dayNight: {fileID: 1431377714}
@@ -3967,7 +3967,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ba732cba0ff14c408dcf9144690757c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayNightCycle
-  profile: {fileID: 11400000, guid: 52218b059c74ae049a50f538e5273f0a, type: 2}
+  profile: {fileID: 11400000, guid: 88cddf7313c174843b2b4280dd01d815, type: 2}
   skyLight: {fileID: 963356746}
   skybox: {fileID: 2100000, guid: a8aea4c82e67cbf408cc6cf969529d13, type: 2}
   nightVolume: {fileID: 1127940389}
