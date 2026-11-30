@@ -128,9 +128,15 @@ namespace Deadfreight.Vehicles
         public override void Present(in VehicleNetState state, float dt)
         {
             float step = fadeTime > 0f ? dt / fadeTime : 1f;
-            Fade(brakeLights, _brakeFull, state.BrakeLights, step);
-            Fade(headlights, _headFull, state.Headlights, step);
-            Fade(tailLights, _tailFull, state.Headlights, step);
+
+            // Smashed lights stay dark whatever the switches say. Zones are synced, so every machine agrees.
+            VehicleDamage damage = Vehicle.Damage;
+            bool front = damage == null || damage.HeadlightsWork;
+            bool rear = damage == null || damage.RearLightsWork;
+
+            Fade(brakeLights, _brakeFull, state.BrakeLights && rear, step);
+            Fade(headlights, _headFull, state.Headlights && front, step);
+            Fade(tailLights, _tailFull, state.Headlights && rear, step);
         }
 
         /// <summary>Moves each light toward full or off; a light at zero is disabled (no cost, no shadows).</summary>

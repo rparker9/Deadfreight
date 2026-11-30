@@ -30,6 +30,8 @@ namespace Deadfreight.Combat
         private Hitbox[] _hitboxes;
 
         public float Max => maxHealth;
+        /// <summary>Synced: right on every machine.</summary>
+        public float Current => _current.Value;
         public bool IsDead => IsSpawned && _current.Value <= 0f;
         public bool DamagedByPlayers => damagedByPlayers;
 

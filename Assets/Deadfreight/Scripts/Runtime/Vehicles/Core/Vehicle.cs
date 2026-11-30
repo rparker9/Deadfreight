@@ -66,6 +66,12 @@ namespace Deadfreight.Vehicles
         public IReadOnlyList<VehicleWheel> Wheels => _wheels;
 
         /// <summary>
+        /// Health, zones and dents (every machine reads it; the server writes it). Set before modules bind,
+        /// so they can use it in OnBind.
+        /// </summary>
+        public VehicleDamage Damage { get; private set; }
+
+        /// <summary>
         /// Server: refreshed every physics step.
         /// </summary>
         public VehicleTelemetry Telemetry { get; private set; }
@@ -107,6 +113,10 @@ namespace Deadfreight.Vehicles
             _rb.centerOfMass = centerOfMass;
             _rb.maxAngularVelocity = maxAngularVelocity;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+            Damage = GetComponent<VehicleDamage>();
+            if (Damage == null)
+                Debug.LogError($"[Vehicle] {name}: no VehicleDamage, so it can't be damaged and damage effects are off.", this);
 
             CollectModules();
         }

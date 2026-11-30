@@ -1012,6 +1012,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3559040964846523769}
   - component: {fileID: 5820004488219665624}
+  - component: {fileID: 7499804125860972624}
   m_Layer: 8
   m_Name: Cabin Collider
   m_TagString: Untagged
@@ -1055,6 +1056,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.12, y: 0.76, z: 4.37}
   m_Center: {x: 0, y: 1.63, z: -0.32}
+--- !u!114 &7499804125860972624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2693212392703627337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: deae865f6622cac4db085275035cfcc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Combat::Deadfreight.Combat.Hitbox
+  damageMultiplier: 1
 --- !u!1 &3249459396720362203
 GameObject:
   m_ObjectHideFlags: 0
@@ -1346,6 +1360,9 @@ GameObject:
   - component: {fileID: 2434624667251425261}
   - component: {fileID: 4534104129618912850}
   - component: {fileID: 4892972594662925280}
+  - component: {fileID: 5459021474432624935}
+  - component: {fileID: 8915519870896995753}
+  - component: {fileID: 1514210566166321082}
   m_Layer: 8
   m_Name: Vehicle
   m_TagString: Untagged
@@ -1606,6 +1623,74 @@ MonoBehaviour:
   driftBrakeHold: 0.3
   emissives:
   - {fileID: 2100000, guid: 0c34b89be24022d41b091b129ff4a08e, type: 2}
+--- !u!114 &5459021474432624935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd08f1c9bf41f342bc2c5940d515c1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Combat::Deadfreight.Combat.Health
+  ShowTopMostFoldoutHeaderGroup: 1
+  maxHealth: 500
+  damagedByPlayers: 1
+--- !u!114 &8915519870896995753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c578d4241d8fe614483344f56a33fdf2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Vehicles::Deadfreight.Vehicles.VehicleDamage
+  ShowTopMostFoldoutHeaderGroup: 1
+  zoneCenter: {x: 0, y: 1.14, z: 0}
+  zoneHalfSize: {x: 1.15, y: 0.9, z: 2.65}
+  zoneStrength: 80
+  minEnginePower: 0.4
+  maxSteerPull: 0.2
+  lightsBreakBelow: 0.25
+  crashLayers:
+    serializedVersion: 2
+    m_Bits: 769
+  damageStartSpeed: 3
+  damagePerSpeed: 6
+  crashWindow: 0.2
+  dentStartSpeed: 2
+  dentFullSpeed: 14
+  maxDentDepth: 0.25
+  dentRadius: {x: 0.3, y: 0.8}
+  maxDents: 24
+  mergeRadius: 0.5
+--- !u!114 &1514210566166321082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f4a6ec291f35044aa7d49c29efffa13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Vehicles::Deadfreight.Vehicles.VehicleDeformer
+  bodyMeshes:
+  - {fileID: 6239518023121106626}
+  - {fileID: 6398590983599329218}
+  - {fileID: 8003999241383570570}
+  - {fileID: 1933555141158326986}
+  - {fileID: 711550273474977277}
+  - {fileID: 1109301643408147937}
+  maxPush: 0.3
+  crumple: 0.4
+  creaseSize: 0.15
 --- !u!1 &3480582597879332454
 GameObject:
   m_ObjectHideFlags: 0
@@ -2884,6 +2969,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4447585762838912671}
   - component: {fileID: 2422494502117169594}
+  - component: {fileID: 8878881727511008676}
   m_Layer: 8
   m_Name: Lower Body Collider
   m_TagString: Untagged
@@ -2927,6 +3013,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.3, y: 0.89, z: 5.275}
   m_Center: {x: 0, y: 0.74, z: 0}
+--- !u!114 &8878881727511008676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8117054958786759174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: deae865f6622cac4db085275035cfcc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Combat::Deadfreight.Combat.Hitbox
+  damageMultiplier: 1
 --- !u!1 &8132811649692487227
 GameObject:
   m_ObjectHideFlags: 0

@@ -18,6 +18,9 @@ namespace Deadfreight.Vehicles
             float throttle = controls.Brake > 0f ? 0f : controls.Throttle;
             float force = ComputeForce(throttle, Vehicle.ForwardSpeed, dt);
 
+            // A damaged front loses power; a wrecked vehicle has none.
+            if (Vehicle.Damage != null) force *= Vehicle.Damage.EnginePower;
+
             int driven = 0;
             foreach (var wheel in Vehicle.Wheels)
                 if (wheel.IsDriven) driven++;

@@ -3099,6 +3099,10 @@ PrefabInstance:
       propertyPath: GlobalObjectIdHash
       value: 777755511
       objectReference: {fileID: 0}
+    - target: {fileID: 7768220147044556662, guid: 96f619e0fe3be4a4586a9fecfdc046fa, type: 3}
+      propertyPath: maxForwardSpeed
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 8621051122680501763, guid: 96f619e0fe3be4a4586a9fecfdc046fa, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -3938,7 +3942,7 @@ MonoBehaviour:
   playerSpawn: {fileID: 1637565307}
   vehicle: {fileID: 1123143250}
   dayNight: {fileID: 1431377714}
-  seed: 69986875
+  seed: 368344503
   buildOnStart: 1
 --- !u!4 &1431377713
 Transform:

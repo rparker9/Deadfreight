@@ -110,7 +110,7 @@ namespace Deadfreight.Vehicles
             Matrix4x4 old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
-            GUILayout.BeginArea(new Rect(10, 10, 700, 600));
+            GUILayout.BeginArea(new Rect(10, 10, 700, 680));
             GUILayout.BeginVertical(_box);
 
             if (_target == null || !_target.IsSpawned)
@@ -135,6 +135,8 @@ namespace Deadfreight.Vehicles
             }
 
             GUILayout.Label($"VEHICLE DEBUG  (F3)   {_target.name}   [{source}]", _header);
+
+            DrawDamage(_target.Damage);
 
             if (snap.HasValue)
                 DrawSnapshot(snap.Value);
@@ -189,6 +191,27 @@ namespace Deadfreight.Vehicles
                     $"{w.BrakeInput:0.00}");
             }
             Line("<size=11>D = driven, B = has brake. Slip in orange = sliding sideways.</size>");
+        }
+
+        /// <summary>Synced values, so this is live on every machine (no snapshot needed).</summary>
+        private void DrawDamage(VehicleDamage damage)
+        {
+            Section("Damage");
+            if (damage == null || damage.Health == null) { Line("<color=#ff6060>no VehicleDamage</color>"); return; }
+
+            Line($"Health {damage.Health.Current:0}/{damage.Health.Max:0}   {Flag("WRECKED", damage.IsWrecked)}   "
+               + $"Dents {damage.Dents.Count}");
+            Line($"Front {Zone(damage, VehicleZone.Front)}   Rear {Zone(damage, VehicleZone.Rear)}   "
+               + $"Left {Zone(damage, VehicleZone.Left)}   Right {Zone(damage, VehicleZone.Right)}");
+            Line($"Engine power {damage.EnginePower:0.00}   Steer pull {damage.SteerPull,5:0.00}   "
+               + $"{Flag("HEADLIGHTS OUT", !damage.HeadlightsWork)}  {Flag("REAR LIGHTS OUT", !damage.RearLightsWork)}");
+        }
+
+        private static string Zone(VehicleDamage damage, VehicleZone zone)
+        {
+            float c = damage.Condition(zone);
+            string text = $"{c:0.00}";
+            return c < 0.5f ? $"<color=#ff6060>{text}</color>" : text;
         }
 
         // ---- Layout helpers ----

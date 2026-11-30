@@ -28,7 +28,9 @@ namespace Deadfreight.Vehicles
             // Less lock the faster we go: sharp turns at speed are what flip vehicles.
             float speed01 = Mathf.Clamp01(Mathf.Abs(Vehicle.ForwardSpeed) / Mathf.Max(highSpeed, 0.01f));
             float limit = maxSteerAngle * Mathf.Lerp(1f, steerAtHighSpeed, speed01);
-            float target = controls.Steer * limit;
+            // A bent side pulls the steering toward it, so the driver has to hold against it.
+            float pull = Vehicle.Damage != null ? Vehicle.Damage.SteerPull : 0f;
+            float target = Mathf.Clamp(controls.Steer + pull, -1f, 1f) * limit;
             state.SteerAngle = Mathf.MoveTowards(state.SteerAngle, target, steerSpeed * dt);
 
             // Applied now so the wheels use this step's direction.

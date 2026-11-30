@@ -171,7 +171,9 @@ namespace Deadfreight.Vehicles
 
         public override void Simulate(in VehicleControls controls, ref VehicleNetState state, float dt)
         {
-            state.EngineOn = Vehicle.HasControlSource;
+            // A wrecked engine is dead, driver or not (the stop sound plays when it goes).
+            bool wrecked = Vehicle.Damage != null && Vehicle.Damage.IsWrecked;
+            state.EngineOn = Vehicle.HasControlSource && !wrecked;
             state.Throttle = state.EngineOn ? Mathf.Abs(controls.Throttle) : 0f;
 
             // The wheels ran before us (Order): the worst slide this step.
