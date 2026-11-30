@@ -116,6 +116,9 @@ namespace Deadfreight.Player
         /// </summary>
         public bool IsDrawing => Time.time < _drawEndTime;
 
+        /// <summary>OWNER: you can change what's in hand (switch or holster). Not mid-reload: finish it first.</summary>
+        public bool CanSwitch => !IsReloading;
+
         /// <summary>
         /// OWNER: the put-away and draw clocks, 0..1 (1 when not happening). The first-person arms' Hide and Draw
         /// clips follow them, so a gun's Draw Time alone sets how long each takes.

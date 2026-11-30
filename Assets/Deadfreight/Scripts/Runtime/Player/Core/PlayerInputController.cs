@@ -153,10 +153,13 @@ namespace Deadfreight.Player
             _weapon.SetAiming(allowed && input.Aim);
         }
 
-        /// <summary>1: sidearm, 2: long gun (the same key again holsters it), scroll: swap. On foot and as a passenger.</summary>
+        /// <summary>
+        /// 1: sidearm, 2: long gun (the same key again holsters it), scroll: swap. On foot and as a passenger.
+        /// Ignored while the gun can't be changed (mid-reload).
+        /// </summary>
         private void UpdateWeaponChoice(in PlayerInputFrame input)
         {
-            if (_loadout == null) return;
+            if (_loadout == null || (_weapon != null && !_weapon.CanSwitch)) return;
 
             if (input.Sidearm) _loadout.Select(WeaponDefinition.Slot.Sidearm);
             else if (input.LongGun) _loadout.Select(WeaponDefinition.Slot.LongGun);
