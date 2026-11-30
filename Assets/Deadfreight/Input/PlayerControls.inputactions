@@ -97,6 +97,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "Headlights",
+                    "type": "Button",
+                    "id": "ea13124c-0178-4bce-bf6b-f03b4806c38a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "Aim",
                     "type": "Button",
                     "id": "d5fe021b-fcd5-46c1-b17a-00d2730d9aab",
@@ -248,6 +258,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Reload",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e9e7287e-9ad8-41a7-ba57-3a57dfebf972",
+                    "path": "<Keyboard>/h",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Headlights",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

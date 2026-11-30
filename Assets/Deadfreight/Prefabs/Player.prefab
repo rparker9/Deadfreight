@@ -346,14 +346,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerGrabController
   ShowTopMostFoldoutHeaderGroup: 1
-  maxReachDistance: 3
+  serverRangeSlack: 0.5
   interactMask:
     serializedVersion: 2
     m_Bits: 768
   reachBlockers:
     serializedVersion: 2
     m_Bits: 257
-  carryDistance: 1.75
+  carryDistance: 2
   carryUpdateInterval: 0.033333335
   clampToObstacles: 1
   carryObstacleMask:

@@ -36,20 +36,15 @@ namespace Deadfreight.Vehicles
         [Tooltip("Off the gas, below this speed (m/s) the handbrake doesn't slide the wheels; it fades in over the next 2 m/s. Stops slides while crawling. On the gas it always slides.")]
         [Unit("m/s")][SerializeField] private float handbrakeMinSpeed = 4f;
 
-        [Header("Lights")]
-        [SerializeField] private Light breakLightLeft;
-        [SerializeField] private Light breakLightRight;
-
         private float _handbrake;       // server: the handbrake as applied, 0..1
 
         public override int Order => VehicleModuleOrder.Brakes;
 
+        /// <summary>Server: how much the handbrake is sliding the rear wheels right now, 0..1 (drifting).</summary>
+        public float HandbrakeSlide => _handbrake;
+
         public override void Simulate(in VehicleControls controls, ref VehicleNetState state, float dt)
         {
-            // Turn on/off break lights (client-only, from the synced state)
-            if (breakLightLeft != null) breakLightLeft.enabled = state.Brake > 0f;
-            if (breakLightRight != null) breakLightRight.enabled = state.Brake > 0f;
-
             bool releasing = controls.Brake < state.Brake;
             state.Brake = Ramp(state.Brake, controls.Brake, releasing ? releaseResponse : response, dt);
             // Handbrake with no gas: the rear wheels lock, slide and slow down (only when moving).

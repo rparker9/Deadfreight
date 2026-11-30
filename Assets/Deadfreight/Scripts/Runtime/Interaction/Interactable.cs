@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 
 namespace Deadfreight.Interaction
 {
     /// <summary>
     /// Base class for anything a player can use with E: pickups, buttons, doors, vehicle seats...
-    /// An IInteractor (PlayerInteractor, on players) finds the Interactable you're looking toward (within
-    /// Prompt Angle of its PromptPoint), shows its Verb, and asks the server to run it. It doesn't need a
+    /// An IInteractor (PlayerInteractor, on players) finds the Interactable you're looking toward (your eye
+    /// within Interact Range of its PromptPoint, and the point within Prompt Angle of your view), shows its
+    /// Verb, and asks the server to run it. It doesn't need a
     /// collider under the crosshair; every enabled Interactable is listed in All.
     ///
     /// Put on a NetworkObject (or anywhere under one: the interactor searches the parent chain).
@@ -27,6 +29,10 @@ namespace Deadfreight.Interaction
                  "Same feel at any distance; bigger = easier to select.")]
         [SerializeField, Range(1f, 45f)] private float promptAngle = 10f;
 
+        [Tooltip("How close your eye must be to the Prompt Anchor to use this: a sphere around it " +
+                 "(shown when selected). Checked on the server too.")]
+        [Unit("m")][SerializeField, Min(0.1f)] private float interactRange = 2.5f;
+
         private Renderer[] _renderers;
 
         private static readonly List<Interactable> s_all = new();
@@ -36,6 +42,9 @@ namespace Deadfreight.Interaction
 
         /// <summary>How far off your view (degrees) PromptPoint can be and still be selected.</summary>
         public float PromptAngle => promptAngle;
+
+        /// <summary>Radius around PromptPoint your eye must be inside to use this.</summary>
+        public float InteractRange => interactRange;
 
         protected virtual void OnEnable() => s_all.Add(this);
         protected virtual void OnDisable() => s_all.Remove(this);
@@ -71,6 +80,13 @@ namespace Deadfreight.Interaction
                 }
                 return any ? bounds.center : transform.position;
             }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (!Application.isPlaying) _renderers = null;   // edit mode: renderers may have changed
+            Gizmos.color = new Color(0.91f, 0.71f, 0.35f, 0.6f);
+            Gizmos.DrawWireSphere(PromptPoint, interactRange);
         }
 
         /// <summary>Prompt used when Verb is left empty.</summary>

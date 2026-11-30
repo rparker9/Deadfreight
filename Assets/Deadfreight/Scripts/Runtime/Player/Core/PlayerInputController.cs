@@ -111,10 +111,11 @@ namespace Deadfreight.Player
             _motor.Move(input.Move, Yaw, Pitch, input.Jump, input.Run, input.Crouch, Time.deltaTime);
         }
 
-        /// <summary>WASD drives, Space brakes, Shift is the handbrake (and free look). E gets out. No shooting.</summary>
+        /// <summary>WASD drives, Space brakes, Shift is the handbrake (and free look), H toggles the headlights. E gets out. No shooting.</summary>
         private void UpdateDriver(in PlayerInputFrame input)
         {
             if (input.Interact) _seat.RequestExit();
+            if (input.Headlights) _seat.RequestToggleHeadlights();
             _seat.SetDriverInput(input.Move.y, input.Move.x, input.Jump, input.Run);
             UpdateWeapon(input, allowed: false);
             StandStill();

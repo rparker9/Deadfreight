@@ -44,13 +44,13 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.106157586, b: 0, a: 1}
-  m_Intensity: 1
+  m_Intensity: 3
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -170,14 +170,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.76529515, b: 0, a: 1}
-  m_Intensity: 0.2
+  m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
+  m_Intensity: 0.5
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -298,13 +298,13 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.106157586, b: 0, a: 1}
-  m_Intensity: 1
+  m_Intensity: 3
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -424,14 +424,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.76529515, b: 0, a: 1}
-  m_Intensity: 0.2
+  m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
+  m_Intensity: 0.5
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -551,11 +551,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.97501737, b: 0.8537736, a: 1}
-  m_Intensity: 30
+  m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
+  m_Intensity: 100
   m_Range: 50
-  m_SpotAngle: 90
-  m_InnerSpotAngle: 60
+  m_SpotAngle: 110
+  m_InnerSpotAngle: 90
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -619,7 +619,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
+  m_AdditionalLightsShadowResolutionTier: 1
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
@@ -865,7 +865,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -953,7 +953,7 @@ GameObject:
   - component: {fileID: 3559040964846523769}
   - component: {fileID: 5820004488219665624}
   m_Layer: 8
-  m_Name: Cabin
+  m_Name: Cabin Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1285,6 +1285,7 @@ GameObject:
   - component: {fileID: 1679213736212943939}
   - component: {fileID: 2434624667251425261}
   - component: {fileID: 4534104129618912850}
+  - component: {fileID: 4892972594662925280}
   m_Layer: 8
   m_Name: Vehicle
   m_TagString: Untagged
@@ -1360,7 +1361,7 @@ MonoBehaviour:
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -1465,7 +1466,7 @@ MonoBehaviour:
   power: 70000
   reverseForce: 3100
   maxForwardSpeed: 18
-  maxReverseSpeed: 6
+  maxReverseSpeed: 8
 --- !u!114 &1679213736212943939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1516,8 +1517,33 @@ MonoBehaviour:
   handbrakeDrag: 0.5
   handbrakeResponse: 5
   handbrakeMinSpeed: 4
-  breakLightLeft: {fileID: 2552595196873927455}
-  breakLightRight: {fileID: 546428264294039503}
+--- !u!114 &4892972594662925280
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af7d02dc2094a494898790c2846519cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Vehicles::Deadfreight.Vehicles.VehicleLights
+  brakeLights:
+  - {fileID: 2552595196873927455}
+  - {fileID: 546428264294039503}
+  headlights:
+  - {fileID: 9150974617943321780}
+  - {fileID: 6404603682553508203}
+  tailLights:
+  - {fileID: 8084386147220829478}
+  - {fileID: 9188596119917335035}
+  fadeTime: 0.08
+  headlightsOnAtStart: 0
+  driftBrakeDecel: 3
+  driftBrakeHold: 0.3
+  emissives:
+  - {fileID: 2100000, guid: 0c34b89be24022d41b091b129ff4a08e, type: 2}
 --- !u!1 &3480582597879332454
 GameObject:
   m_ObjectHideFlags: 0
@@ -1648,6 +1674,7 @@ MonoBehaviour:
   priority: 0
   promptAnchor: {fileID: 0}
   promptAngle: 20
+  interactRange: 1.5
   seat: {fileID: 2262851955697819312}
 --- !u!1 &4127466440156416260
 GameObject:
@@ -1832,11 +1859,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.97501737, b: 0.8537736, a: 1}
-  m_Intensity: 30
+  m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
+  m_Intensity: 100
   m_Range: 50
-  m_SpotAngle: 90
-  m_InnerSpotAngle: 60
+  m_SpotAngle: 110
+  m_InnerSpotAngle: 90
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 1
@@ -1900,7 +1927,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
+  m_AdditionalLightsShadowResolutionTier: 1
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
@@ -2318,6 +2345,7 @@ MonoBehaviour:
   priority: 0
   promptAnchor: {fileID: 0}
   promptAngle: 20
+  interactRange: 1.5
   seat: {fileID: 4212663566235344634}
 --- !u!1 &6980382801219770577
 GameObject:
@@ -2502,7 +2530,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -2795,7 +2823,7 @@ GameObject:
   - component: {fileID: 4447585762838912671}
   - component: {fileID: 2422494502117169594}
   m_Layer: 8
-  m_Name: Lower body
+  m_Name: Lower Body Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2980,7 +3008,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 2
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -3067,7 +3095,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8231156673374791799}
   m_Layer: 8
-  m_Name: Car_02_Interior
+  m_Name: Model
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

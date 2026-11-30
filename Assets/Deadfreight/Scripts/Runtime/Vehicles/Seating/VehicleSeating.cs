@@ -104,6 +104,20 @@ namespace Deadfreight.Vehicles
             _driverControls = new VehicleControls(throttle, steer, brake ? 1f : 0f, handbrake);
         }
 
+        /// <summary>Headlight toggle from the driver's machine. Ignored unless that client is in a driver seat.</summary>
+        public void ServerToggleHeadlights(ulong clientId)
+        {
+            if (!IsServer || !IsDriver(clientId)) return;
+
+            var lights = _vehicle.GetModule<VehicleLights>();
+            if (lights == null)
+            {
+                Debug.LogError($"[VehicleSeating] {name}: no VehicleLights module, so headlights can't toggle.", this);
+                return;
+            }
+            lights.ServerToggleHeadlights();
+        }
+
         /// <summary>IVehicleControlSource: called by the vehicle every physics step.</summary>
         public VehicleControls GetControls() => _driverControls;
 

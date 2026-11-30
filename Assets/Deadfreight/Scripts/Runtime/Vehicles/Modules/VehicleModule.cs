@@ -43,5 +43,6 @@ namespace Deadfreight.Vehicles
         public const int Power = 200;
         public const int Brakes = 300;
         public const int Wheels = 400;
+        public const int Lights = 500;   // after everything that decides how the vehicle is driven
     }
 }

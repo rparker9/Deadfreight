@@ -18,6 +18,7 @@ namespace Deadfreight.Player
         public bool Fire;         // held
         public bool Aim;          // held
         public bool Reload;       // pressed this frame
+        public bool Headlights;   // pressed this frame (H). Headlights on/off when driving
 
         public static PlayerInputFrame Read(PlayerControls.GameplayActions g) => new()
         {
@@ -31,6 +32,7 @@ namespace Deadfreight.Player
             Fire = g.Fire.IsPressed(),
             Aim = g.Aim.IsPressed(),
             Reload = g.Reload.triggered,
+            Headlights = g.Headlights.triggered,
         };
     }
 }

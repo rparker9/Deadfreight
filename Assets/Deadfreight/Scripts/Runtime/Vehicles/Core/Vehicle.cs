@@ -75,6 +75,11 @@ namespace Deadfreight.Vehicles
         public float MassPerWheel => _rb.mass / Mathf.Max(1, _wheels.Count);
         public float ForwardSpeed => Vector3.Dot(_rb.linearVelocity, transform.forward);
 
+        /// <summary>
+        /// Server: something is driving (a seated driver, an AI). False = parked.
+        /// </summary>
+        public bool HasControlSource => _controlSource != null;
+
         private readonly NetworkVariable<VehicleNetState> _netState = new(
             default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 

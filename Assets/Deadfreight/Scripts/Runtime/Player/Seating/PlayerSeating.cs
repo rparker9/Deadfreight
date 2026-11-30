@@ -85,6 +85,13 @@ namespace Deadfreight.Player
                 ExitServerRpc();
         }
 
+        /// <summary>Driver only: headlights on/off.</summary>
+        public void RequestToggleHeadlights()
+        {
+            if (IsOwner && IsDriving)
+                ToggleHeadlightsServerRpc();
+        }
+
         // ============================================================
         // PER-FRAME
         // ============================================================
@@ -249,6 +256,13 @@ namespace Deadfreight.Player
         {
             if (_vehicle != null)
                 _vehicle.ServerDriverInput(OwnerClientId, throttle, steer, brake, handbrake);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ToggleHeadlightsServerRpc()
+        {
+            if (_vehicle != null)
+                _vehicle.ServerToggleHeadlights(OwnerClientId);
         }
 
         [Rpc(SendTo.Server)]

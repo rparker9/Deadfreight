@@ -65,7 +65,7 @@ MonoBehaviour:
   holdType: 0
   bodyReloadClipLength: 3.292
   bodyAimCorrection: {x: 0, y: 0}
-  kickUp: 10
+  kickUp: 200
   kickSnappiness: 28
   kickReturnSpeed: 8
   swayAmount: 0.02

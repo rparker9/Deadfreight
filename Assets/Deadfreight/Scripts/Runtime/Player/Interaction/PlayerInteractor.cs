@@ -20,7 +20,9 @@ namespace Deadfreight.Player
     public sealed class PlayerInteractor : NetworkBehaviour, IInteractor
     {
         [Header("Reach")]
-        [SerializeField] private float maxReachDistance = 3.0f;
+        [Tooltip("Extra range the server allows on top of each Interactable's Interact Range: the server sees " +
+                 "you slightly behind where you are, so a prompt at the edge of range would otherwise fail.")]
+        [Unit("m")][SerializeField, Min(0f)] private float serverRangeSlack = 0.5f;
         [Tooltip("Interactables on these layers can be selected")]
         [SerializeField] private LayerMask interactMask = ~0;
         [Tooltip("What blocks reach on the server (line of sight from the eye to the target)")]
@@ -134,8 +136,8 @@ namespace Deadfreight.Player
         // ============================================================
 
         /// <summary>
-        /// The Interactable you're looking toward: within reach, its PromptPoint within its Prompt Angle of your
-        /// view, and nothing in the way. Highest Priority wins, then whichever is closest to the centre of view.
+        /// The Interactable you're looking toward: your eye within its Interact Range of its PromptPoint, that
+        /// point within its Prompt Angle of your view, and nothing in the way. Highest Priority wins, then whichever is closest to the centre of view.
         /// No collider needs to be under the crosshair.
         /// </summary>
         private Interactable FindLookedAt()
@@ -143,6 +145,7 @@ namespace Deadfreight.Player
             Transform cam = cameraController.Camera.transform;
             Vector3 origin = cam.position;
             Vector3 forward = cam.forward;
+            Vector3 eyePos = eye.Position;   // range is measured from here, same as the server
 
             Interactable best = null;
             float bestOff = float.MaxValue;   // angle off the view, as a fraction of the candidate's Prompt Angle
@@ -152,9 +155,12 @@ namespace Deadfreight.Player
                 if ((interactMask & (1 << candidate.gameObject.layer)) == 0) continue;
                 if (!IsUsable(candidate) || !candidate.CanInteractLocal(this)) continue;
 
-                Vector3 toPoint = candidate.PromptPoint - origin;
-                float sqrDistance = toPoint.sqrMagnitude;
-                if (sqrDistance > maxReachDistance * maxReachDistance || sqrDistance < 1e-6f) continue;
+                Vector3 point = candidate.PromptPoint;
+                float range = candidate.InteractRange;
+                if ((point - eyePos).sqrMagnitude > range * range) continue;
+
+                Vector3 toPoint = point - origin;
+                if (toPoint.sqrMagnitude < 1e-6f) continue;
 
                 float off = Vector3.Angle(forward, toPoint) / candidate.PromptAngle;
                 if (off > 1f) continue;   // not looking toward it
@@ -173,19 +179,28 @@ namespace Deadfreight.Player
             return best;
         }
 
-        /// <summary>Nothing between the eye and the target's PromptPoint except the target itself, us, or what we hold.</summary>
+        /// <summary>
+        /// Nothing between origin and the target's PromptPoint, skipping us and what we hold. The first thing
+        /// hit may be the target itself. Used by the prompt (owner) and by the server.
+        /// </summary>
         private bool CanSee(Vector3 origin, Interactable target)
         {
             Vector3 toPoint = target.PromptPoint - origin;
             float distance = toPoint.magnitude;
-            if (!Physics.Raycast(origin, toPoint / distance, out RaycastHit hit, distance, reachBlockers,
-                                 QueryTriggerInteraction.Ignore))
-                return true;
+            if (distance < 0.001f) return true;
 
-            Transform t = hit.collider.transform;
-            return t.IsChildOf(transform)
-                || (_held != null && t.IsChildOf(_held.transform))
-                || hit.collider.GetComponentInParent<NetworkObject>() == target.NetworkObject;
+            var hits = Physics.RaycastAll(origin, toPoint / distance, distance, reachBlockers,
+                                          QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
+            {
+                Transform t = hit.collider.transform;
+                if (t.IsChildOf(transform)) continue;
+                if (_held != null && t.IsChildOf(_held.transform)) continue;
+                return hit.collider.GetComponentInParent<NetworkObject>() == target.NetworkObject;
+            }
+            return true;
         }
 
         /// <summary>Hands full: you can still use things, but not pick up a second object.</summary>
@@ -278,7 +293,7 @@ namespace Deadfreight.Player
         [Rpc(SendTo.Server)]
         private void PrimaryActionServerRpc(NetworkBehaviourReference targetRef)
         {
-            if (targetRef.TryGet(out Interactable target) && IsUsable(target) && ServerCanReach(target.NetworkObject))
+            if (targetRef.TryGet(out Interactable target) && IsUsable(target) && ServerCanReach(target))
             {
                 target.ServerInteract(this, OwnerClientId);
                 return;
@@ -344,40 +359,16 @@ namespace Deadfreight.Player
             return false;
         }
 
-        private bool ServerCanReach(NetworkObject target)
+        /// <summary>SERVER: our eye is within the target's Interact Range (+ slack) of its PromptPoint, with line of sight.</summary>
+        private bool ServerCanReach(Interactable target)
         {
             if (target == null) return false;
 
             Vector3 eyePos = ServerEyePosition();
+            float range = target.InteractRange + serverRangeSlack;
+            if ((target.PromptPoint - eyePos).sqrMagnitude > range * range) return false;
 
-            // Closest point on any of the target's colliders (vehicles keep theirs on children).
-            Vector3 point = target.transform.position;
-            float bestSqr = float.MaxValue;
-            foreach (var col in target.GetComponentsInChildren<Collider>())
-            {
-                if (col.isTrigger || !col.enabled) continue;
-                Vector3 p = col.ClosestPoint(eyePos);
-                float d = (p - eyePos).sqrMagnitude;
-                if (d < bestSqr) { bestSqr = d; point = p; }
-            }
-
-            Vector3 toTarget = point - eyePos;
-            float dist = toTarget.magnitude;
-            if (dist > maxReachDistance) return false;
-            if (dist < 0.001f) return true;
-
-            // Line of sight: the first thing hit (ignoring us and what we hold) must belong to the target.
-            var hits = Physics.RaycastAll(eyePos, toTarget / dist, dist + 0.05f, reachBlockers, QueryTriggerInteraction.Ignore);
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-            foreach (var hit in hits)
-            {
-                Transform t = hit.collider.transform;
-                if (t.IsChildOf(transform)) continue;
-                if (_held != null && t.IsChildOf(_held.transform)) continue;
-                return hit.collider.GetComponentInParent<NetworkObject>() == target;
-            }
-            return true;   // nothing in the way (the target itself may not be on a blocking layer)
+            return CanSee(eyePos, target);
         }
 
         private Vector3 ServerEyePosition() => eye.Position;

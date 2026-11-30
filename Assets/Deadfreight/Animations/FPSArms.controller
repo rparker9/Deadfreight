@@ -576,31 +576,31 @@ AnimatorStateMachine:
   m_ChildStates:
   - serializedVersion: 1
     m_State: {fileID: 680887244289098701}
-    m_Position: {x: 430, y: 220, z: 0}
+    m_Position: {x: 430, y: 210, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -636948999172767032}
-    m_Position: {x: 770, y: 170, z: 0}
+    m_Position: {x: 790, y: 120, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 44632289775270078}
-    m_Position: {x: 590, y: 40, z: 0}
+    m_Position: {x: 520, y: 40, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -7323684644463011752}
-    m_Position: {x: 180, y: 200, z: 0}
+    m_Position: {x: 200, y: 210, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 7861306282797193536}
-    m_Position: {x: 200, y: 70, z: 0}
+    m_Position: {x: 200, y: 40, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 9186455446984670587}
-    m_Position: {x: 190, y: 420, z: 0}
+    m_Position: {x: 200, y: 350, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 5896897809547679876}
-    m_Position: {x: 490, y: 480, z: 0}
+    m_Position: {x: 580, y: 400, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5937910094003886698}
-    m_Position: {x: 900, y: 480, z: 0}
+    m_Position: {x: 790, y: 310, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1363167065136339336}
-    m_Position: {x: 900, y: 250, z: 0}
+    m_Position: {x: 790, y: 190, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions:
   - {fileID: 8033608709044082018}
@@ -609,9 +609,9 @@ AnimatorStateMachine:
   m_EntryTransitions: []
   m_StateMachineTransitions: {}
   m_StateMachineBehaviours: []
-  m_AnyStatePosition: {x: -20, y: 150, z: 0}
-  m_EntryPosition: {x: 450, y: 180, z: 0}
-  m_ExitPosition: {x: 460, y: 270, z: 0}
+  m_AnyStatePosition: {x: -20, y: 220, z: 0}
+  m_EntryPosition: {x: -20, y: 130, z: 0}
+  m_ExitPosition: {x: -20, y: 180, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: 680887244289098701}
 --- !u!1101 &5310110437143403827
@@ -680,7 +680,7 @@ AnimatorStateTransition:
   serializedVersion: 3
   m_TransitionDuration: 0.25
   m_TransitionOffset: 0
-  m_ExitTime: 0.1
+  m_ExitTime: 1
   m_HasExitTime: 1
   m_HasFixedDuration: 1
   m_InterruptionSource: 0

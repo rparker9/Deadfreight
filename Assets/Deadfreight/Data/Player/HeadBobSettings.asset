@@ -13,20 +13,20 @@ MonoBehaviour:
   m_Name: HeadBobSettings
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.HeadBobSettings
   walk:
-    stepsPerSecond: 2.4
-    vertical: 0.025
+    stepsPerSecond: 1.6
+    vertical: 0.1
     horizontal: 0.015
-    roll: 0.2
+    roll: 0.1
   run:
-    stepsPerSecond: 3
-    vertical: 0.04
+    stepsPerSecond: 2
+    vertical: 0.2
     horizontal: 0.025
-    roll: 0.4
+    roll: 0.2
   sprint:
-    stepsPerSecond: 3.6
-    vertical: 0.055
+    stepsPerSecond: 2.5
+    vertical: 0.4
     horizontal: 0.035
-    roll: 0.7
+    roll: 0.3
   crouch:
     stepsPerSecond: 1.4
     vertical: 0.015
