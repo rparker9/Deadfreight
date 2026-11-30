@@ -19,8 +19,11 @@ namespace Deadfreight.Player
     /// positions round to about a millimetre, which makes things 40 cm from your eye shimmer. At the
     /// origin it's exact. It also draws on top of the world, so the gun never clips into walls.
     ///
-    /// Needs: a "ViewModel" layer, Arms Prefab set here, and Arms Animations on the weapon.
-    /// If any is missing it logs an error and shows nothing (shooting still works).
+    /// Switching guns: the arms put the old gun away (their Hide clip) before the new gun's clips and model are
+    /// swapped in, starting from its Draw clip. Holstered: the arms stay put away and nothing is drawn.
+    ///
+    /// Needs: a "ViewModel" layer, Arms Prefab set here, and a Model Prefab and Arms Animations on each weapon.
+    /// If any is missing it logs an error and shows nothing for it (shooting still works).
     /// </summary>
     [DefaultExecutionOrder(50)]
     [DisallowMultipleComponent]
@@ -56,6 +59,8 @@ namespace Deadfreight.Player
         private int _viewLayer = -1;
         private FirstPersonArms _arms;
         private WeaponModel _model;
+        private WeaponDefinition _shown;   // the gun whose clips and model are on the arms (null = none)
+        private PlayerWeaponFx _fx;
         private float _baseFov;
 
         private float _ads;        // 0..1, drives the zoom and steadies the sway
@@ -73,6 +78,7 @@ namespace Deadfreight.Player
             _weapon = GetComponent<PlayerWeapon>();
             _state = GetComponent<PlayerState>();
             _body = GetComponent<PlayerAnimator>();
+            _fx = GetComponent<PlayerWeaponFx>();
             if (cameraController == null)
                 cameraController = GetComponent<PlayerCameraController>();
         }
@@ -82,9 +88,8 @@ namespace Deadfreight.Player
             enabled = false;   // until everything below checks out
             if (!IsOwner) return;
 
-            WeaponDefinition def = _weapon.Weapon;
             _camera = cameraController != null ? cameraController.Camera : null;
-            if (!CanShow(def)) return;
+            if (!CanShow()) return;
 
             _baseFov = _camera.fieldOfView;
             CreateViewCamera();
@@ -97,35 +102,24 @@ namespace Deadfreight.Player
                 DestroyViewCamera();
                 return;
             }
-            _arms.SetAnimations(def.armsAnimations);
             SetUpViewModel(_arms.gameObject);
-
-            _model = WeaponModel.Spawn(def.modelPrefab, _arms.GunSocket, castShadows: false);
-            SetUpViewModel(_model.gameObject);
+            _arms.SetVisible(false);   // until a gun is drawn
 
             // A point under the MAIN camera that mirrors the muzzle, so tracers start from where you see it.
             _muzzleWorld = new GameObject("View Muzzle (world)").transform;
             _muzzleWorld.SetParent(_camera.transform, false);
 
-            if (TryGetComponent(out PlayerWeaponFx fx))
-                fx.SetModelMuzzle(_model.Muzzle, firstPerson: true, _muzzleWorld);
             _weapon.Fired += OnFired;
             _weapon.ReloadStarted += OnReloadStarted;
             enabled = true;
         }
 
         /// <summary>Everything the view needs; logs an error for whatever is missing.</summary>
-        private bool CanShow(WeaponDefinition def)
+        private bool CanShow()
         {
             bool ok = true;
             void Fail(string why) { Debug.LogError($"[WeaponViewFirstPerson] {why} No first-person view.", this); ok = false; }
 
-            if (def == null) Fail("PlayerWeapon has no weapon.");
-            else
-            {
-                if (def.modelPrefab == null) Fail($"Weapon '{def.name}' has no Model Prefab.");
-                if (def.armsAnimations == null) Fail($"Weapon '{def.name}' has no Arms Animations.");
-            }
             if (armsPrefab == null) Fail("Arms Prefab is not set.");
             if (_camera == null) Fail("No main camera on the PlayerCameraController.");
             if (_body == null) Fail("No PlayerAnimator (its gait and stride clock drive the arms' walk cycle).");
@@ -150,16 +144,53 @@ namespace Deadfreight.Player
 
         private void LateUpdate()
         {
-            WeaponDefinition def = _weapon.Weapon;
             float dt = Time.deltaTime;
 
-            bool armed = _weapon.IsArmed;
+            // A different gun in hand: once the arms have put the old one away, swap in the new one.
+            WeaponDefinition want = _weapon.Weapon;
+            if (want != _shown && (_shown == null || _arms.IsHidden))
+                Show(want);
+
+            WeaponDefinition def = _shown;
+            if (def == null || _model == null)
+            {
+                _ads = 0f;
+                _arms.SetVisible(false);
+                _camera.fieldOfView = _baseFov;
+                SyncViewCamera();
+                return;
+            }
+
+            bool armed = _weapon.IsArmed && want == _shown;   // false while putting the old gun away
             _ads = Mathf.MoveTowards(_ads, armed && _weapon.IsAiming ? 1f : 0f, dt / def.adsTime);
 
             PoseArms(def, armed, dt);
 
             _camera.fieldOfView = _baseFov * Mathf.Lerp(1f, def.adsFovMultiplier, Mathf.SmoothStep(0f, 1f, _ads));
             SyncViewCamera();
+        }
+
+        /// <summary>
+        /// Put this gun on the arms: its clips (from the Draw clip) and its model. Null = nothing in hand.
+        /// A weapon missing its model or clips logs an error and shows nothing.
+        /// </summary>
+        private void Show(WeaponDefinition def)
+        {
+            if (_model != null) Destroy(_model.gameObject);
+            _model = null;
+            _shown = def;
+            if (def == null) return;
+
+            if (def.modelPrefab == null || def.armsAnimations == null)
+            {
+                Debug.LogError($"[WeaponViewFirstPerson] Weapon '{def.name}' needs a Model Prefab and Arms Animations.", this);
+                return;
+            }
+
+            _arms.SetAnimations(def.armsAnimations);
+            _model = WeaponModel.Spawn(def.modelPrefab, _arms.GunSocket, castShadows: false);
+            SetUpViewModel(_model.gameObject);
+            if (_fx != null) _fx.SetModelMuzzle(_model.Muzzle, firstPerson: true, _muzzleWorld);
         }
 
         private void OnFired() => _arms.PlayFire();
@@ -229,7 +260,7 @@ namespace Deadfreight.Player
             _viewCamera.fieldOfView = _camera.fieldOfView;
 
             // After the arms are aligned, so the muzzle is where it's drawn this frame.
-            if (_model.Muzzle != null)
+            if (_model != null && _model.Muzzle != null)
             {
                 Transform view = _viewCamera.transform;
                 _muzzleWorld.SetLocalPositionAndRotation(
@@ -253,6 +284,7 @@ namespace Deadfreight.Player
             _arms.SetState(gait, armed && _weapon.IsAiming, onFoot && _state.IsCrouching.Value, armed, dt);
             _arms.FollowStride(onFoot && _body.IsStepping, _body.StrideCycle, dt);
             _arms.SetReload(_weapon.IsReloading, _weapon.ReloadProgress);
+            _arms.SetDrawing(_weapon.DrawProgress, _weapon.HolsterProgress);
 
             _model.transform.SetLocalPositionAndRotation(def.armsGripPosition, Quaternion.Euler(def.armsGripRotation));
 

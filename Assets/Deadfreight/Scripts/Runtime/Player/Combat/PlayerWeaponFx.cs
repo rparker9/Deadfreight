@@ -112,6 +112,7 @@ namespace Deadfreight.Player
         private void OnHitscanShot(ShotHit[] hits)
         {
             WeaponDefinition def = _weapon.Weapon;
+            if (def == null) return;   // switched away before the shot arrived
             Vector3 from = MuzzlePosition;
 
             for (int i = 0; i < hits.Length; i++)

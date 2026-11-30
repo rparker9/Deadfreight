@@ -8,7 +8,8 @@ using Deadfreight.Core;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// The player's gun. Lives on the Player prefab; input comes from PlayerInputController.
+    /// The player's gun in hand: whichever PlayerLoadout says (sidearm, long gun, or none). Lives on the Player
+    /// prefab; input comes from PlayerInputController.
     ///
     /// Owner:  trigger -> predicted ammo/cooldown -> trace or spawn locally (instant feedback) -> RPC to server.
     /// Server: checks sender and seat here, then ShotValidator checks origin, fire rate, ammo and hits
@@ -21,14 +22,16 @@ namespace Deadfreight.Player
     ///
     /// Shooting is first person only (passenger seats are first person; drivers can't shoot).
     /// While seated, every cast ignores the vehicle you're in, since your eye is inside it.
+    ///
+    /// Each carried gun keeps its own magazine: predicted per slot on the owner, and checked per slot on the
+    /// server (one ShotValidator per slot, rebuilt when a different gun goes in that slot). Switching guns
+    /// drops a reload in progress and puts one gun away before drawing the other.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerState))]
+    [RequireComponent(typeof(PlayerState), typeof(PlayerLoadout))]
     public sealed class PlayerWeapon : NetworkBehaviour
     {
         private const float MaxCatchUp = 0.25f;      // s, cap on projectile fast-forward
-
-        [SerializeField] private WeaponDefinition weapon;
 
         [Header("References")]
         [Tooltip("Shot origin: the EyePoint on the camera rig's Pitch Pivot (it exists on every machine).")]
@@ -52,6 +55,7 @@ namespace Deadfreight.Player
 
         // ---- All machines ----
         private PlayerState _state;
+        private PlayerLoadout _loadout;
         private PlayerSeating _seating;
         private PlayerWeaponFx _fx;   // optional: without it, shots work but show no flash/tracer/impact
 
@@ -62,7 +66,11 @@ namespace Deadfreight.Player
             false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         // ---- Owner (predicted) ----
-        private int _ammo;
+        private readonly int[] _ammo = new int[PlayerLoadout.SlotCount];   // per slot
+        private readonly ushort[] _seenSerial = new ushort[PlayerLoadout.SlotCount];
+        private int _seenHand = PlayerLoadout.Holstered;
+        private ushort _seenHandSerial;
+        private WeaponDefinition _seenWeapon;
         private float _nextFireTime;
         private float _reloadEndTime = -1f;
         private float _reloadSeenTime;        // all machines: when this machine saw the current reload start
@@ -71,9 +79,13 @@ namespace Deadfreight.Player
         private float _aimStartTime = float.NegativeInfinity;
         private bool _wasArmed;
         private float _drawEndTime = float.NegativeInfinity;
+        private float _drawStartTime;
+        private float _holsterStartTime, _holsterEndTime;
 
         // ---- Server ----
-        private ShotValidator _validator;
+        private readonly ShotValidator[] _validators = new ShotValidator[PlayerLoadout.SlotCount];   // per slot
+        private readonly ushort[] _serverSerial = new ushort[PlayerLoadout.SlotCount];
+        private int _serverHand = PlayerLoadout.Holstered;
 
         // ---- Events (for presentation: PlayerWeaponFx, the views, later the first-person arms) ----
 
@@ -89,15 +101,30 @@ namespace Deadfreight.Player
         public event Action ReloadStarted;
 
         // ---- For the HUD (owner) ----
-        public WeaponDefinition Weapon => weapon;
-        public int Ammo => _ammo;
+        /// <summary>The weapon in hand, or null (holstered). Every machine.</summary>
+        public WeaponDefinition Weapon => _loadout.InHandWeapon;
+        /// <summary>OWNER: rounds in the magazine of the gun in hand.</summary>
+        public int Ammo => _loadout.InHand == PlayerLoadout.Holstered ? 0 : _ammo[_loadout.InHand];
         public bool IsReloading => _reloadEndTime >= 0f;
 
         /// <summary>OWNER: still raising the gun to aim (blocks firing). Lasts the weapon's ADS Time.</summary>
-        public bool IsRaisingToAim => _aiming.Value && Time.time < _aimStartTime + weapon.adsTime;
+        public bool IsRaisingToAim => _aiming.Value && Weapon != null && Time.time < _aimStartTime + Weapon.adsTime;
 
-        /// <summary>OWNER: bringing the gun back up after it was put away (blocks firing, aiming, reloading).</summary>
+        /// <summary>
+        /// OWNER: putting a gun away and/or bringing one up (blocks firing, aiming, reloading). When switching, this
+        /// covers both: the old gun goes away, then the new one comes up.
+        /// </summary>
         public bool IsDrawing => Time.time < _drawEndTime;
+
+        /// <summary>
+        /// OWNER: the put-away and draw clocks, 0..1 (1 when not happening). The first-person arms' Hide and Draw
+        /// clips follow them, so a gun's Draw Time alone sets how long each takes.
+        /// </summary>
+        public float DrawProgress => Progress(_drawStartTime, _drawEndTime);
+        public float HolsterProgress => Progress(_holsterStartTime, _holsterEndTime);
+
+        private static float Progress(float start, float end) =>
+            end > start ? Mathf.Clamp01((Time.time - start) / (end - start)) : 1f;
 
         // ---- For the views (all machines) ----
         /// <summary>Aiming down sights (synced).</summary>
@@ -110,8 +137,8 @@ namespace Deadfreight.Player
         /// when not reloading. The one reload clock: both reload animations and the reload sounds follow it, so
         /// Reload Time is the only reload duration.
         /// </summary>
-        public float ReloadProgress => IsReloadingShown && weapon != null
-            ? Mathf.Clamp01((Time.time - _reloadSeenTime) / Mathf.Max(weapon.reloadTime, 0.01f))
+        public float ReloadProgress => IsReloadingShown && Weapon != null
+            ? Mathf.Clamp01((Time.time - _reloadSeenTime) / Mathf.Max(Weapon.reloadTime, 0.01f))
             : 1f;
 
         /// <summary>The player's mode (on foot, driver, passenger). Seats are server-written, so this works everywhere.</summary>
@@ -122,7 +149,7 @@ namespace Deadfreight.Player
         {
             get
             {
-                if (weapon == null) return false;
+                if (Weapon == null) return false;
                 if (_state.HeldObject.Value.TryGet(out NetworkObject _)) return false;
                 if (!Mode.CanShoot()) return false;
                 return true;
@@ -136,6 +163,7 @@ namespace Deadfreight.Player
         private void Awake()
         {
             _state = GetComponent<PlayerState>();
+            _loadout = GetComponent<PlayerLoadout>();
             _seating = GetComponent<PlayerSeating>();
             _fx = GetComponent<PlayerWeaponFx>();
             if (_fx == null)
@@ -149,12 +177,6 @@ namespace Deadfreight.Player
         public override void OnNetworkSpawn()
         {
             _reloading.OnValueChanged += OnReloadingChanged;
-
-            if (weapon == null) return;
-            _ammo = weapon.magazineSize;
-
-            if (IsServer)
-                _validator = new ShotValidator(weapon, originTolerance, hitTolerance, burstAllowance, Time.time);
         }
 
         public override void OnNetworkDespawn()
@@ -172,16 +194,26 @@ namespace Deadfreight.Player
 
         private void Update()
         {
-            if (!IsOwner || weapon == null) return;
+            if (IsServer) ServerTrackGuns();
+            if (!IsOwner) return;
+
+            TrackGuns();
             PublishViewState();
+            if (Weapon == null)
+            {
+                _wasArmed = false;
+                return;
+            }
+            int hand = _loadout.InHand;
 
             bool armed = IsArmed;
-            if (armed && !_wasArmed) _drawEndTime = Time.time + weapon.drawTime;
+            if (armed && !_wasArmed) BeginDraw(Time.time, Weapon);   // hands free again, or drawn from holstered
+            else if (!armed && _wasArmed) BeginHolster(Weapon);      // picked something up, took the wheel...
             _wasArmed = armed;
 
             if (IsReloading && Time.time >= _reloadEndTime)
             {
-                _ammo = weapon.magazineSize;
+                _ammo[hand] = Weapon.magazineSize;
                 _wasArmed = IsArmed;
                 _reloadEndTime = -1f;
             }
@@ -195,15 +227,15 @@ namespace Deadfreight.Player
             if (_semiAutoLatched || IsReloading || IsRaisingToAim || IsDrawing || Time.time < _nextFireTime)
                 return;
 
-            if (_ammo <= 0)
+            if (_ammo[hand] <= 0)
             {
                 Reload();
                 return;
             }
 
-            if (!weapon.automatic) _semiAutoLatched = true;
-            _nextFireTime = Time.time + weapon.fireInterval;
-            _ammo--;
+            if (!Weapon.automatic) _semiAutoLatched = true;
+            _nextFireTime = Time.time + Weapon.fireInterval;
+            _ammo[hand]--;
             FireLocal();
         }
 
@@ -229,12 +261,88 @@ namespace Deadfreight.Player
 
         public void Reload()
         {
-            if (!IsOwner || weapon == null || IsReloading || IsDrawing || _ammo >= weapon.magazineSize) return;
-            _reloadEndTime = Time.time + weapon.reloadTime;
+            if (!IsOwner || Weapon == null || IsReloading || IsDrawing || Ammo >= Weapon.magazineSize) return;
+            _reloadEndTime = Time.time + Weapon.reloadTime;
             _reloadSeenTime = Time.time;
             ReloadServerRpc();
             ReloadStarted?.Invoke();
         }
+
+        // ============================================================
+        // GUNS (what's carried and in hand)
+        // ============================================================
+
+        /// <summary>
+        /// OWNER: a different gun in a slot brings its own magazine. A different gun in hand drops the reload and
+        /// the aim, and if the old gun was out it's put away first; the new one is drawn once it's gone (from
+        /// holstered, Update's usual draw covers it). Each takes that gun's Draw Time.
+        /// </summary>
+        private void TrackGuns()
+        {
+            for (int s = 0; s < PlayerLoadout.SlotCount; s++)
+            {
+                GunItem gun = _loadout.Get(s);
+                if (gun.Serial == _seenSerial[s]) continue;
+                _seenSerial[s] = gun.Serial;
+                _ammo[s] = gun.Loaded;
+            }
+
+            int hand = _loadout.InHand;
+            ushort handSerial = hand == PlayerLoadout.Holstered ? (ushort)0 : _loadout.Get(hand).Serial;
+            if (hand == _seenHand && handSerial == _seenHandSerial) return;
+
+            WeaponDefinition before = _seenWeapon, now = Weapon;
+            _seenHand = hand;
+            _seenHandSerial = handSerial;
+            _seenWeapon = now;
+
+            _reloadEndTime = -1f;
+            if (_aiming.Value) _aiming.Value = false;
+
+            if (before == null || !_wasArmed) return;   // nothing was out to put away
+            BeginHolster(before);
+            if (now != null) BeginDraw(_holsterEndTime, now);
+        }
+
+        private void BeginDraw(float start, WeaponDefinition gun)
+        {
+            _drawStartTime = start;
+            _drawEndTime = start + gun.drawTime;
+        }
+
+        private void BeginHolster(WeaponDefinition gun)
+        {
+            _holsterStartTime = Time.time;
+            _holsterEndTime = Time.time + gun.drawTime;
+        }
+
+        /// <summary>
+        /// SERVER: one validator per slot, rebuilt (with that gun's loaded rounds) whenever a different gun goes in
+        /// the slot. Putting a gun away mid-reload cancels its reload, as it does on the owner.
+        /// </summary>
+        private void ServerTrackGuns()
+        {
+            for (int s = 0; s < PlayerLoadout.SlotCount; s++)
+            {
+                GunItem gun = _loadout.Get(s);
+                if (gun.Serial == _serverSerial[s]) continue;
+                _serverSerial[s] = gun.Serial;
+
+                WeaponDefinition def = _loadout.WeaponOf(gun);
+                _validators[s] = def != null
+                    ? new ShotValidator(def, gun.Loaded, originTolerance, hitTolerance, burstAllowance, Time.time)
+                    : null;
+            }
+
+            int hand = _loadout.InHand;
+            if (hand == _serverHand) return;
+            if (_serverHand != PlayerLoadout.Holstered) _validators[_serverHand]?.CancelReload();
+            _serverHand = hand;
+        }
+
+        /// <summary>SERVER: the validator for the gun in hand, or null.</summary>
+        private ShotValidator HandValidator =>
+            _loadout.InHand == PlayerLoadout.Holstered ? null : _validators[_loadout.InHand];
 
         // ============================================================
         // FIRING (owner)
@@ -245,9 +353,9 @@ namespace Deadfreight.Player
             Vector3 origin = EyePosition;
             Vector3 baseDir = (GetAimPoint() - origin).normalized;
             Transform vehicle = SeatedVehicle();
-            int count = weapon.pelletsPerShot;
+            int count = Weapon.pelletsPerShot;
 
-            if (weapon.kind == WeaponDefinition.FireKind.Hitscan)
+            if (Weapon.kind == WeaponDefinition.FireKind.Hitscan)
             {
                 var hits = new ShotHit[count];
                 for (int i = 0; i < count; i++)
@@ -263,7 +371,7 @@ namespace Deadfreight.Player
                 for (int i = 0; i < count; i++)
                 {
                     dirs[i] = ApplySpread(baseDir);
-                    ProjectileSystem.Instance.Spawn(weapon, origin, dirs[i], hitMask, transform, vehicle,
+                    ProjectileSystem.Instance.Spawn(Weapon, origin, dirs[i], hitMask, transform, vehicle,
                                                     OwnerClientId, authoritative: false, catchUp: 0f, visualStart);
                 }
                 FireProjectileServerRpc(origin, dirs);
@@ -272,7 +380,7 @@ namespace Deadfreight.Player
             Fired?.Invoke();
 
             if (cameraController != null)
-                cameraController.AddRecoil(-weapon.recoilPitch, Random.Range(-weapon.recoilYaw, weapon.recoilYaw));
+                cameraController.AddRecoil(-Weapon.recoilPitch, Random.Range(-Weapon.recoilYaw, Weapon.recoilYaw));
         }
 
         /// <summary>
@@ -286,24 +394,24 @@ namespace Deadfreight.Player
                 : eye != null ? eye.transform : transform;
             Vector3 forward = view.forward;
 
-            if (ShotQuery.Cast(view.position, forward, 0f, weapon.range, hitMask, transform, SeatedVehicle(), out RaycastHit hit) &&
+            if (ShotQuery.Cast(view.position, forward, 0f, Weapon.range, hitMask, transform, SeatedVehicle(), out RaycastHit hit) &&
                 Vector3.Dot(hit.point - EyePosition, forward) > 0.5f)   // ignore anything between the camera and the eye
                 return hit.point;
 
-            return view.position + forward * weapon.range;
+            return view.position + forward * Weapon.range;
         }
 
         private Vector3 ApplySpread(Vector3 direction)
         {
-            if (weapon.spreadDegrees <= 0f) return direction;
-            Vector2 r = Random.insideUnitCircle * Mathf.Tan(weapon.spreadDegrees * Mathf.Deg2Rad);
+            if (Weapon.spreadDegrees <= 0f) return direction;
+            Vector2 r = Random.insideUnitCircle * Mathf.Tan(Weapon.spreadDegrees * Mathf.Deg2Rad);
             return (Quaternion.LookRotation(direction) * new Vector3(r.x, r.y, 1f)).normalized;
         }
 
         private ShotHit TraceHitscan(Vector3 origin, Vector3 direction, Transform vehicle)
         {
-            var shot = new ShotHit { Point = origin + direction * weapon.range, Normal = -direction };
-            if (!ShotQuery.Cast(origin, direction, 0f, weapon.range, hitMask, transform, vehicle, out RaycastHit hit))
+            var shot = new ShotHit { Point = origin + direction * Weapon.range, Normal = -direction };
+            if (!ShotQuery.Cast(origin, direction, 0f, Weapon.range, hitMask, transform, vehicle, out RaycastHit hit))
                 return shot;
 
             shot.HitSurface = true;
@@ -333,7 +441,7 @@ namespace Deadfreight.Player
             {
                 if (!hits[i].HitTarget) continue;
                 if (!hits[i].Target.TryGet(out NetworkObject target) || !target.TryGetComponent(out Health health)) continue;
-                if (_validator.TryGetHitDamage(origin, hits[i], health, OwnerClientId,
+                if (HandValidator.TryGetHitDamage(origin, hits[i], health, OwnerClientId,
                                                lineOfSightBlockers, transform, vehicle, out DamageInfo damage))
                     health.ApplyDamage(damage);
             }
@@ -348,7 +456,7 @@ namespace Deadfreight.Player
         /// </summary>
         private void ServerPushHitBodies(Vector3 origin, ShotHit[] hits, Transform vehicle)
         {
-            if (weapon.impactImpulse <= 0f) return;
+            if (Weapon.impactImpulse <= 0f) return;
 
             for (int i = 0; i < hits.Length; i++)
             {
@@ -359,7 +467,7 @@ namespace Deadfreight.Player
                 Vector3 direction = toPoint / distance;
 
                 if (ShotQuery.Cast(origin, direction, 0f, distance + 0.1f, hitMask, transform, vehicle, out RaycastHit hit))
-                    ImpactPhysics.Push(hit.collider, hit.point, direction, weapon.impactImpulse);
+                    ImpactPhysics.Push(hit.collider, hit.point, direction, Weapon.impactImpulse);
             }
         }
 
@@ -376,7 +484,7 @@ namespace Deadfreight.Player
             for (int i = 0; i < dirs.Length; i++)
             {
                 if (!(dirs[i].sqrMagnitude >= 0.5f)) continue;   // not a real direction (also rejects NaN)
-                ProjectileSystem.Instance.Spawn(weapon, origin, dirs[i], hitMask, transform, vehicle,
+                ProjectileSystem.Instance.Spawn(Weapon, origin, dirs[i], hitMask, transform, vehicle,
                                                 OwnerClientId, authoritative: true, catchUp, origin);
             }
 
@@ -386,8 +494,8 @@ namespace Deadfreight.Player
         [Rpc(SendTo.Server)]
         private void ReloadServerRpc(RpcParams rpcParams = default)
         {
-            if (_validator == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
-            _validator.BeginReload(Time.time);
+            if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
+            HandValidator?.BeginReload(Time.time);
         }
 
         // ============================================================
@@ -397,15 +505,16 @@ namespace Deadfreight.Player
         /// <summary>Who may shoot is checked here; whether the shot is plausible is ShotValidator's job.</summary>
         private bool ServerValidateShot(ulong sender, Vector3 origin, int pelletCount)
         {
-            if (_validator == null || sender != OwnerClientId) return false;
+            ShotValidator validator = HandValidator;
+            if (validator == null || sender != OwnerClientId) return false;
             if (!Mode.CanShoot()) return false;
 
-            switch (_validator.CheckShot(origin, EyePosition, pelletCount, Time.time))
+            switch (validator.CheckShot(origin, EyePosition, pelletCount, Time.time))
             {
                 case ShotValidator.Verdict.Accept:
                     return true;
                 case ShotValidator.Verdict.RejectAndResync:
-                    SyncAmmoRpc(_validator.Ammo);
+                    SyncAmmoRpc(_loadout.InHand, validator.Ammo);
                     return false;
                 default:
                     return false;
@@ -427,12 +536,14 @@ namespace Deadfreight.Player
         [Rpc(SendTo.NotOwner)]
         private void SpawnProjectilesRpc(Vector3 origin, Vector3[] dirs, float serverCatchUp)
         {
+            if (Weapon == null) return;   // they switched away before this arrived
+
             float catchUp = Mathf.Min(serverCatchUp + (IsServer ? 0f : HalfRttSeconds(NetworkManager.ServerClientId)), MaxCatchUp);
             Vector3 visualStart = MuzzlePosition;
             Transform vehicle = SeatedVehicle();
 
             for (int i = 0; i < dirs.Length; i++)
-                ProjectileSystem.Instance.Spawn(weapon, origin, dirs[i], hitMask, transform, vehicle,
+                ProjectileSystem.Instance.Spawn(Weapon, origin, dirs[i], hitMask, transform, vehicle,
                                                 OwnerClientId, authoritative: false, catchUp, visualStart);
 
             Fired?.Invoke();
@@ -443,7 +554,7 @@ namespace Deadfreight.Player
         /// Can be off by one if more shots are in flight; the next reload resyncs it.
         /// </summary>
         [Rpc(SendTo.Owner)]
-        private void SyncAmmoRpc(int serverAmmo) => _ammo = serverAmmo;
+        private void SyncAmmoRpc(int slot, int serverAmmo) => _ammo[slot] = serverAmmo;
 
         // ============================================================
         // HELPERS

@@ -16,7 +16,9 @@ namespace Deadfreight.Player
     ///  - After animation, the spine bends toward the synced aim, plus kick. The head is put back
     ///    afterwards, so head look isn't doubled.
     ///
-    /// Everything is set up in Awake from prefab references: no runtime bone lookups, no grip maths.
+    /// Switching guns: the upper-body layer blends out, the gun model is swapped, then it blends back in.
+    ///
+    /// Everything comes from prefab references: no runtime bone lookups, no grip maths.
     /// </summary>
     [DefaultExecutionOrder(50)]
     [DisallowMultipleComponent]
@@ -64,6 +66,9 @@ namespace Deadfreight.Player
         private PlayerWeapon _weapon;
         private PlayerState _state;
         private WeaponModel _model;
+        private WeaponDefinition _shown;   // the gun whose model is in the hand (null = none)
+        private PlayerWeaponFx _fx;
+        private bool _listening;
 
         private int _layer = -1;
         private int _weaponType, _isAiming, _isReloading, _reloadProgress;
@@ -93,17 +98,7 @@ namespace Deadfreight.Player
                 _reloadProgress = Param(reloadProgressParam);
             }
 
-            WeaponDefinition def = _weapon.Weapon;
-            if (def == null || def.modelPrefab == null || handSocket == null) return;
-
-            _model = WeaponModel.Spawn(def.modelPrefab, handSocket, castShadows: true);
-            _model.SetVisible(false);
-            if (TryGetComponent(out PlayerWeaponFx fx))
-                fx.SetModelMuzzle(_model.Muzzle, firstPerson: false);
-
-            // The gun's root is at the socket, so the left grip's pose relative to the socket never changes.
-            if (leftHandTarget != null && _model.LeftHandGrip != null)
-                leftHandTarget.SetPositionAndRotation(_model.LeftHandGrip.position, _model.LeftHandGrip.rotation);
+            _fx = GetComponent<PlayerWeaponFx>();
         }
 
         public override void OnNetworkSpawn()
@@ -111,8 +106,14 @@ namespace Deadfreight.Player
             SetWeights(0f);
 
             // Your own body is hidden (first person), so this view is only for other players.
-            if (IsOwner || _model == null)
+            if (IsOwner)
             {
+                enabled = false;
+                return;
+            }
+            if (handSocket == null || animator == null)
+            {
+                Debug.LogError($"[WeaponViewThirdPerson] {name}: needs an Animator and a Hand Socket. No gun on this body.", this);
                 enabled = false;
                 return;
             }
@@ -120,29 +121,42 @@ namespace Deadfreight.Player
             _pitch = _state.AimPitch.Value;
             _yaw = _state.AimYaw.Value;
             _weapon.Fired += OnFired;
+            _listening = true;
         }
 
         public override void OnNetworkDespawn()
         {
-            if (!IsOwner && _model != null) _weapon.Fired -= OnFired;
+            if (_listening) _weapon.Fired -= OnFired;
+            _listening = false;
         }
 
         private void LateUpdate()
         {
-            WeaponDefinition def = _weapon.Weapon;
             float dt = Time.deltaTime;
 
-            bool armed = _weapon.IsArmed;
+            // A different gun in hand: once the old one has blended out, swap the model.
+            WeaponDefinition want = _weapon.Weapon;
+            if (want != _shown && (_shown == null || _weight <= 0f))
+                Show(want);
+
+            WeaponDefinition def = _shown;
+            bool armed = _weapon.IsArmed && want == _shown && _model != null;   // false while putting one away
+            _weight = Mathf.MoveTowards(_weight, armed ? 1f : 0f, blendSpeed * dt);
+            if (_layer >= 0) animator.SetLayerWeight(_layer, _weight);
+            if (_model != null) _model.SetVisible(armed);
+
+            if (def == null || _model == null)
+            {
+                if (leftHandIK != null) leftHandIK.weight = 0f;
+                return;
+            }
+
             bool aiming = armed && _weapon.IsAiming;
             bool reloading = _weapon.IsReloadingShown;
-            _model.SetVisible(armed);
-
-            _weight = Mathf.MoveTowards(_weight, armed ? 1f : 0f, blendSpeed * dt);
             _ads = Mathf.MoveTowards(_ads, aiming ? 1f : 0f, dt / def.adsTime);
             _kick.Update(def, dt);
 
-            // Animator: which clips, and how much of them.
-            if (_layer >= 0) animator.SetLayerWeight(_layer, _weight);
+            // Animator: which clips.
             if (_weaponType != 0) animator.SetInteger(_weaponType, (int)def.holdType);
             if (_isAiming != 0) animator.SetBool(_isAiming, aiming);
             if (_isReloading != 0) animator.SetBool(_isReloading, reloading);
@@ -158,7 +172,33 @@ namespace Deadfreight.Player
             AimSpine(def, dt);
         }
 
-        private void OnFired() => _kick.Add(_weapon.Weapon);
+        private void OnFired()
+        {
+            if (_shown != null) _kick.Add(_shown);
+        }
+
+        /// <summary>Put this gun's model in the hand (null = none). The left-hand target follows its grip.</summary>
+        private void Show(WeaponDefinition def)
+        {
+            if (_model != null) Destroy(_model.gameObject);
+            _model = null;
+            _shown = def;
+            if (def == null) return;
+
+            if (def.modelPrefab == null)
+            {
+                Debug.LogError($"[WeaponViewThirdPerson] Weapon '{def.name}' has no Model Prefab.", this);
+                return;
+            }
+
+            _model = WeaponModel.Spawn(def.modelPrefab, handSocket, castShadows: true);
+            _model.SetVisible(false);
+            if (_fx != null) _fx.SetModelMuzzle(_model.Muzzle, firstPerson: false);
+
+            // The gun's root is at the socket, so the left grip's pose relative to the socket never changes.
+            if (leftHandTarget != null && _model.LeftHandGrip != null)
+                leftHandTarget.SetPositionAndRotation(_model.LeftHandGrip.position, _model.LeftHandGrip.rotation);
+        }
 
         // ============================================================
         // AIM

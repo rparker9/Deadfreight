@@ -1,0 +1,42 @@
+using System;
+using Unity.Netcode;
+
+namespace Deadfreight.Combat
+{
+    /// <summary>
+    /// One physical gun, as it's synced: which weapon (its position in the WeaponCatalog), how many rounds are in
+    /// its magazine, and a serial that changes whenever a different gun takes its place. Plain data, a few bytes.
+    /// </summary>
+    public struct GunItem : INetworkSerializable, IEquatable<GunItem>
+    {
+        /// <summary>Position in the WeaponCatalog, or -1 for no gun.</summary>
+        public short Weapon;
+        /// <summary>Rounds in the magazine.</summary>
+        public byte Loaded;
+        /// <summary>Which physical gun this is: a new one gets a new serial, even if it's the same weapon.</summary>
+        public ushort Serial;
+
+        public GunItem(short weapon, byte loaded, ushort serial)
+        {
+            Weapon = weapon;
+            Loaded = loaded;
+            Serial = serial;
+        }
+
+        /// <summary>No gun.</summary>
+        public static GunItem None => new(-1, 0, 0);
+
+        public bool IsEmpty => Weapon < 0;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref Weapon);
+            serializer.SerializeValue(ref Loaded);
+            serializer.SerializeValue(ref Serial);
+        }
+
+        public bool Equals(GunItem other) => Weapon == other.Weapon && Loaded == other.Loaded && Serial == other.Serial;
+        public override bool Equals(object obj) => obj is GunItem other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Weapon, Loaded, Serial);
+    }
+}

@@ -24,6 +24,17 @@ namespace Deadfreight.Combat
             Pistol
         }
 
+        /// <summary>Where it's carried: one of each per player.</summary>
+        public enum Slot
+        {
+            Sidearm,
+            LongGun
+        }
+
+        [Header("Carrying")]
+        [Tooltip("Which carry slot it takes. A player carries one sidearm and one long gun.")]
+        public Slot slot = Slot.LongGun;
+
         [Header("Firing")]
         public FireKind kind = FireKind.Hitscan;
         public bool automatic = false;
@@ -42,7 +53,8 @@ namespace Deadfreight.Combat
         [Min(1)] public int magazineSize = 8;
         [Unit("s")][Min(0f)] public float reloadTime = 1.5f;
         
-        [Tooltip("Time to bring the gun up after putting it away (e.g. dropping what you carried). " +"No firing, aiming or reloading until it's up. Match the arms' Draw clip length.")]
+        [Tooltip("Time to bring the gun up, and to put it away. No firing, aiming or reloading meanwhile. The " +
+                 "first-person arms' Draw and Hide clips are stretched to fit, whatever their own length.")]
         [Unit("s")][Min(0f)] public float drawTime = 0.5f;
 
         [Header("Damage")]

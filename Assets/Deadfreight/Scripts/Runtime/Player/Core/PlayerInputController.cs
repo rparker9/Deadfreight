@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Deadfreight.Combat;
 using Deadfreight.Core;
 
 namespace Deadfreight.Player
@@ -19,6 +20,11 @@ namespace Deadfreight.Player
         private PlayerInteractor _interactor;
         private PlayerSeating _seat;
         private PlayerWeapon _weapon;
+        private PlayerLoadout _loadout;
+
+        /// <summary>One scroll swaps once: a trackpad sends many small scrolls in a row.</summary>
+        private const float ScrollSwitchCooldown = 0.25f;
+        private float _nextScrollSwitch;
 
         /// <summary>OWNER: the live actions, so the HUD can show what they're bound to. Null until spawned.</summary>
         public InputAction InteractAction => _controls?.Gameplay.Interact;
@@ -41,6 +47,7 @@ namespace Deadfreight.Player
             _interactor = GetComponent<PlayerInteractor>();
             _seat = GetComponent<PlayerSeating>();
             _weapon = GetComponent<PlayerWeapon>();
+            _loadout = GetComponent<PlayerLoadout>();
 
             _controls = new PlayerControls();
             _controls.Gameplay.Enable();
@@ -105,6 +112,7 @@ namespace Deadfreight.Player
             }
 
             bool carrying = _interactor != null && _interactor.CanThrow;
+            UpdateWeaponChoice(input);
             UpdateWeapon(input, allowed: !carrying && !_motor.IsSprinting);
 
             // Shift: run; held while moving forward, becomes sprint
@@ -121,10 +129,11 @@ namespace Deadfreight.Player
             StandStill();
         }
 
-        /// <summary>Look and shoot from the seat. E gets out.</summary>
+        /// <summary>Look and shoot from the seat (any carried gun). E gets out.</summary>
         private void UpdatePassenger(in PlayerInputFrame input)
         {
             if (input.Interact) _seat.RequestExit();
+            UpdateWeaponChoice(input);
             UpdateWeapon(input, allowed: true);
             StandStill();
         }
@@ -142,6 +151,20 @@ namespace Deadfreight.Player
             _weapon.SetTrigger(allowed && input.Fire);
             if (allowed && input.Reload) _weapon.Reload();
             _weapon.SetAiming(allowed && input.Aim);
+        }
+
+        /// <summary>1: sidearm, 2: long gun (the same key again holsters it), scroll: swap. On foot and as a passenger.</summary>
+        private void UpdateWeaponChoice(in PlayerInputFrame input)
+        {
+            if (_loadout == null) return;
+
+            if (input.Sidearm) _loadout.Select(WeaponDefinition.Slot.Sidearm);
+            else if (input.LongGun) _loadout.Select(WeaponDefinition.Slot.LongGun);
+            else if (input.SwitchWeapon && Time.unscaledTime >= _nextScrollSwitch)
+            {
+                _nextScrollSwitch = Time.unscaledTime + ScrollSwitchCooldown;
+                _loadout.Cycle();
+            }
         }
 
         /// <summary>Seated: no movement, but the motor still runs so it keeps publishing aim.</summary>

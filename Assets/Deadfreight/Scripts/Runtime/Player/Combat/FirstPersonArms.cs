@@ -19,6 +19,8 @@ namespace Deadfreight.Player
     ///   arms' walk cycle follows the body's stride clock (see FollowStride) instead of running on its own.
     ///   Reloading (bool) and ReloadProgress (float 0..1, the Reload state's Motion Time): the reload fills exactly
     ///   Reload Time and leaves when the reload ends, like the third-person body's.
+    ///   DrawProgress and HolsterProgress (float 0..1, the Draw and Hide states' Motion Time): drawing and putting
+    ///   away fill exactly the gun's Draw Time, and move on when they reach the end.
     /// A state tagged "Hidden" means the arms are put away: nothing is drawn.
     /// </summary>
     [DisallowMultipleComponent]
@@ -35,6 +37,9 @@ namespace Deadfreight.Player
         private static readonly int StrideCycleId = Animator.StringToHash("StrideCycle");
         private static readonly int ReloadingId = Animator.StringToHash("Reloading");
         private static readonly int ReloadProgressId = Animator.StringToHash("ReloadProgress");
+        private static readonly int DrawState = Animator.StringToHash("Draw");
+        private static readonly int DrawProgressId = Animator.StringToHash("DrawProgress");
+        private static readonly int HolsterProgressId = Animator.StringToHash("HolsterProgress");
 
         /// <summary>How fast the arms' cycle pulls onto the body's stride when you start moving (per second).</summary>
         private const float StrideLockRate = 8f;
@@ -85,8 +90,16 @@ namespace Deadfreight.Player
             _renderers = GetComponentsInChildren<Renderer>(true);
         }
 
-        /// <summary>Which gun's clips to play (the weapon's controller or override controller).</summary>
-        public void SetAnimations(RuntimeAnimatorController controller) => animator.runtimeAnimatorController = controller;
+        /// <summary>
+        /// Which gun's clips to play (the weapon's controller or override controller), starting from its Draw clip:
+        /// a new controller would otherwise start in its default, already-drawn state.
+        /// </summary>
+        public void SetAnimations(RuntimeAnimatorController controller)
+        {
+            animator.runtimeAnimatorController = controller;
+            if (animator.HasState(0, DrawState)) animator.Play(DrawState, 0, 0f);
+            else Debug.LogError($"{name}: '{controller.name}' has no 'Draw' state on its base layer.", this);
+        }
 
         /// <summary>Called every frame with what the player is doing.</summary>
         public void SetState(float gait, bool aiming, bool crouching, bool armed, float dt)
@@ -129,6 +142,13 @@ namespace Deadfreight.Player
         {
             animator.SetBool(ReloadingId, reloading);
             animator.SetFloat(ReloadProgressId, progress);
+        }
+
+        /// <summary>Called every frame: drawing and putting away follow PlayerWeapon's clocks.</summary>
+        public void SetDrawing(float drawProgress, float holsterProgress)
+        {
+            animator.SetFloat(DrawProgressId, drawProgress);
+            animator.SetFloat(HolsterProgressId, holsterProgress);
         }
 
         public void PlayFire() => animator.SetTrigger(FireId);

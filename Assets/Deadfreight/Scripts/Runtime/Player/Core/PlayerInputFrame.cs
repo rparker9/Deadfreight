@@ -19,6 +19,9 @@ namespace Deadfreight.Player
         public bool Aim;          // held
         public bool Reload;       // pressed this frame
         public bool Headlights;   // pressed this frame (H). Headlights on/off when driving
+        public bool Sidearm;      // pressed this frame (1). Sidearm in hand, or holster it
+        public bool LongGun;      // pressed this frame (2). Long gun in hand, or holster it
+        public bool SwitchWeapon; // scrolled this frame. Swap to the other carried gun
 
         public static PlayerInputFrame Read(PlayerControls.GameplayActions g) => new()
         {
@@ -33,6 +36,9 @@ namespace Deadfreight.Player
             Aim = g.Aim.IsPressed(),
             Reload = g.Reload.triggered,
             Headlights = g.Headlights.triggered,
+            Sidearm = g.Sidearm.triggered,
+            LongGun = g.LongGun.triggered,
+            SwitchWeapon = Mathf.Abs(g.SwitchWeapon.ReadValue<float>()) > 0.01f,
         };
     }
 }

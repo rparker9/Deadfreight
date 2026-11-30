@@ -4,7 +4,7 @@ using Deadfreight.Combat;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// SERVER ONLY: the server's rules for one player's gun. Plain C#, owned by PlayerWeapon.
+    /// SERVER ONLY: the server's rules for one gun a player carries. Plain C#, owned by PlayerWeapon (one per slot).
     /// Keeps the server's own copy of ammo, reload and fire rate, and checks each claim a client sends.
     /// Knows nothing about networking: PlayerWeapon checks who sent a shot, this checks whether it's plausible.
     /// </summary>
@@ -29,14 +29,16 @@ namespace Deadfreight.Player
         /// <summary>The server's view of the magazine.</summary>
         public int Ammo { get; private set; }
 
-        public ShotValidator(WeaponDefinition weapon, float originTolerance, float hitTolerance, int burstAllowance, float now)
+        /// <param name="loaded">Rounds in the magazine when this gun came into the player's hands.</param>
+        public ShotValidator(WeaponDefinition weapon, int loaded, float originTolerance, float hitTolerance,
+                             int burstAllowance, float now)
         {
             _weapon = weapon;
             _originTolerance = originTolerance;
             _hitTolerance = hitTolerance;
             _burstAllowance = burstAllowance;
 
-            Ammo = weapon.magazineSize;
+            Ammo = loaded;
             _fireTokens = 1 + burstAllowance;
             _lastTokenTime = now;
         }
@@ -48,6 +50,9 @@ namespace Deadfreight.Player
             // 10% leniency so jitter doesn't reject the first shot after a reload.
             _reloadEnd = now + _weapon.reloadTime * 0.9f;
         }
+
+        /// <summary>The owner put this gun away mid-reload: the reload never finishes.</summary>
+        public void CancelReload() => _reloadEnd = -1f;
 
         /// <summary>
         /// Checks one shot (all its pellets) and, if accepted, spends a round and a fire token.

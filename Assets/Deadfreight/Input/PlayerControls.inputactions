@@ -107,6 +107,36 @@
                     "priority": 0
                 },
                 {
+                    "name": "Sidearm",
+                    "type": "Button",
+                    "id": "b1c6cce6-885f-40a6-97eb-7c49bd95d49e",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "LongGun",
+                    "type": "Button",
+                    "id": "3b8736ef-dc20-483a-af38-46ea6ce9b337",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "SwitchWeapon",
+                    "type": "Value",
+                    "id": "d4831a43-3f0d-4727-b2c9-d8d8b47de480",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
                     "name": "Aim",
                     "type": "Button",
                     "id": "d5fe021b-fcd5-46c1-b17a-00d2730d9aab",
@@ -269,6 +299,39 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Headlights",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "58de1709-99e8-45be-8029-2e4d6b3ba066",
+                    "path": "<Keyboard>/1",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Sidearm",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1505fd7d-aada-4763-b67b-e4dee3afc6e7",
+                    "path": "<Keyboard>/2",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "LongGun",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d4456eea-ce60-47e3-b52d-6150cbe602b8",
+                    "path": "<Mouse>/scroll/y",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "SwitchWeapon",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

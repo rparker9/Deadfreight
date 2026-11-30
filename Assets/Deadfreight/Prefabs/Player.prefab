@@ -83,6 +83,7 @@ GameObject:
   - component: {fileID: 1744349384822415783}
   - component: {fileID: 1225531027342097268}
   - component: {fileID: 5547614053976650160}
+  - component: {fileID: 6783150253702347067}
   - component: {fileID: 6231915079640232089}
   - component: {fileID: 1275136076742149325}
   - component: {fileID: 6428641384384903603}
@@ -401,6 +402,22 @@ MonoBehaviour:
   speedSmoothTime: 0.05
   inputDampTime: 0.05
   bodyRotationSpeed: 720
+--- !u!114 &6783150253702347067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e42b799799aba3e43bf45dc21bb91218, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.PlayerLoadout
+  ShowTopMostFoldoutHeaderGroup: 1
+  catalog: {fileID: 11400000, guid: 45e0bc349c089a346ab6f575865d33a4, type: 2}
+  startSidearm: {fileID: 11400000, guid: 7e32111b75fb09745badc886cc7791fb, type: 2}
+  startLongGun: {fileID: 11400000, guid: 69d49c25c270d4b4dbb985a9932cbb44, type: 2}
 --- !u!114 &6231915079640232089
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -414,7 +431,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
-  weapon: {fileID: 11400000, guid: 7e32111b75fb09745badc886cc7791fb, type: 2}
   eye: {fileID: 5164063342185096184}
   cameraController: {fileID: 7672420752586634341}
   hitMask:
