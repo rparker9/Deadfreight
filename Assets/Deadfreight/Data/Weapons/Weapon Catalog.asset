@@ -15,3 +15,6 @@ MonoBehaviour:
   weapons:
   - {fileID: 11400000, guid: 7e32111b75fb09745badc886cc7791fb, type: 2}
   - {fileID: 11400000, guid: 69d49c25c270d4b4dbb985a9932cbb44, type: 2}
+  calibres:
+  - {fileID: 11400000, guid: 0be8c30b96f4fa6448d27b8bc917ffd2, type: 2}
+  - {fileID: 11400000, guid: 868f641043bdeec458dee69c23e1f5c9, type: 2}

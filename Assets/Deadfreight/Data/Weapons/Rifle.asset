@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c68b9b789f43224eb6b1b9473aff7a6, type: 3}
   m_Name: Rifle
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
+  slot: 1
   kind: 0
   automatic: 0
   fireInterval: 0.6
@@ -19,6 +20,7 @@ MonoBehaviour:
   spreadDegrees: 0.7
   recoilPitch: 10
   recoilYaw: 2
+  calibre: {fileID: 11400000, guid: 868f641043bdeec458dee69c23e1f5c9, type: 2}
   magazineSize: 8
   reloadTime: 3.292
   drawTime: 0.79

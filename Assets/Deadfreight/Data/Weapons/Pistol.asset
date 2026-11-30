@@ -20,6 +20,7 @@ MonoBehaviour:
   spreadDegrees: 2
   recoilPitch: 6
   recoilYaw: 1.5
+  calibre: {fileID: 11400000, guid: 0be8c30b96f4fa6448d27b8bc917ffd2, type: 2}
   magazineSize: 7
   reloadTime: 1.5
   drawTime: 0.458

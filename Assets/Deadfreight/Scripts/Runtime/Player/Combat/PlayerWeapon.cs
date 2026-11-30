@@ -26,6 +26,10 @@ namespace Deadfreight.Player
     /// Each carried gun keeps its own magazine: predicted per slot on the owner, and checked per slot on the
     /// server (one ShotValidator per slot, rebuilt when a different gun goes in that slot). Switching guns
     /// drops a reload in progress and puts one gun away before drawing the other.
+    ///
+    /// Reloading takes rounds from the player's reserve of the gun's calibre (PlayerLoadout). The owner decides
+    /// how many when the reload starts (all it needs, or what's left); the server takes them from the reserve
+    /// when its own copy of the reload finishes.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerState), typeof(PlayerLoadout))]
@@ -74,6 +78,7 @@ namespace Deadfreight.Player
         private float _nextFireTime;
         private float _reloadEndTime = -1f;
         private float _reloadSeenTime;        // all machines: when this machine saw the current reload start
+        private int _reloadFill;              // owner: rounds the current reload will load
         private bool _triggerHeld;
         private bool _semiAutoLatched;
         private float _aimStartTime = float.NegativeInfinity;
@@ -105,6 +110,8 @@ namespace Deadfreight.Player
         public WeaponDefinition Weapon => _loadout.InHandWeapon;
         /// <summary>OWNER: rounds in the magazine of the gun in hand.</summary>
         public int Ammo => _loadout.InHand == PlayerLoadout.Holstered ? 0 : _ammo[_loadout.InHand];
+        /// <summary>Rounds carried for the gun in hand's calibre (not loaded). Synced from the server.</summary>
+        public int Reserve => Weapon != null ? _loadout.Reserve(Weapon.calibre) : 0;
         public bool IsReloading => _reloadEndTime >= 0f;
 
         /// <summary>OWNER: still raising the gun to aim (blocks firing). Lasts the weapon's ADS Time.</summary>
@@ -216,7 +223,7 @@ namespace Deadfreight.Player
 
             if (IsReloading && Time.time >= _reloadEndTime)
             {
-                _ammo[hand] = Weapon.magazineSize;
+                _ammo[hand] = Mathf.Min(Weapon.magazineSize, _ammo[hand] + _reloadFill);
                 _wasArmed = IsArmed;
                 _reloadEndTime = -1f;
             }
@@ -265,6 +272,10 @@ namespace Deadfreight.Player
         public void Reload()
         {
             if (!IsOwner || Weapon == null || IsReloading || IsDrawing || Ammo >= Weapon.magazineSize) return;
+            if (Reserve <= 0) return;   // nothing to load
+
+            // Decided now: the server may take these rounds from the synced reserve before we finish.
+            _reloadFill = Mathf.Min(Weapon.magazineSize - Ammo, Reserve);
             _reloadEndTime = Time.time + Weapon.reloadTime;
             _reloadSeenTime = Time.time;
             ReloadServerRpc();
@@ -321,7 +332,8 @@ namespace Deadfreight.Player
 
         /// <summary>
         /// SERVER: one validator per slot, rebuilt (with that gun's loaded rounds) whenever a different gun goes in
-        /// the slot. Putting a gun away mid-reload cancels its reload, as it does on the owner.
+        /// the slot. Putting a gun away mid-reload cancels its reload, as it does on the owner. A reload that has
+        /// run its time is finished here with rounds from the player's reserve.
         /// </summary>
         private void ServerTrackGuns()
         {
@@ -338,9 +350,22 @@ namespace Deadfreight.Player
             }
 
             int hand = _loadout.InHand;
-            if (hand == _serverHand) return;
-            if (_serverHand != PlayerLoadout.Holstered) _validators[_serverHand]?.CancelReload();
-            _serverHand = hand;
+            if (hand != _serverHand)
+            {
+                if (_serverHand != PlayerLoadout.Holstered) _validators[_serverHand]?.CancelReload();
+                _serverHand = hand;
+            }
+
+            // A reload that has run its time takes its rounds from the reserve.
+            for (int s = 0; s < PlayerLoadout.SlotCount; s++)
+            {
+                ShotValidator validator = _validators[s];
+                if (validator == null || !validator.ReloadDue(Time.time)) continue;
+
+                WeaponDefinition def = _loadout.WeaponOf(_loadout.Get(s));
+                int taken = def != null ? _loadout.ServerTakeAmmo(def.calibre, validator.RoundsMissing) : 0;
+                validator.FinishReload(taken);
+            }
         }
 
         /// <summary>SERVER: the validator for the gun in hand, or null.</summary>

@@ -50,6 +50,8 @@ namespace Deadfreight.Combat
         [Unit("°")] public float recoilYaw = 0.5f;
 
         [Header("Ammo")]
+        [Tooltip("What it fires. Reloading takes rounds from the player's reserve of this calibre.")]
+        public Calibre calibre;
         [Min(1)] public int magazineSize = 8;
         [Unit("s")][Min(0f)] public float reloadTime = 1.5f;
         
@@ -150,6 +152,8 @@ namespace Deadfreight.Combat
 
         private void OnValidate()
         {
+            if (calibre == null)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Calibre, so it can't be reloaded.", this);
             if (fireSound == null)
                 Debug.LogWarning($"[WeaponDefinition] {name}: no Fire Sound, so its shots are silent.", this);
             if (reloadSounds.Length == 0)

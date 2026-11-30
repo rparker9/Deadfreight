@@ -54,6 +54,19 @@ namespace Deadfreight.Player
         /// <summary>The owner put this gun away mid-reload: the reload never finishes.</summary>
         public void CancelReload() => _reloadEnd = -1f;
 
+        /// <summary>A reload has run its time and is waiting for its rounds (FinishReload).</summary>
+        public bool ReloadDue(float now) => _reloadEnd >= 0f && now >= _reloadEnd;
+
+        /// <summary>Rounds needed to fill the magazine.</summary>
+        public int RoundsMissing => _weapon.magazineSize - Ammo;
+
+        /// <summary>End the reload, adding these rounds (taken from the player's reserve) to the magazine.</summary>
+        public void FinishReload(int rounds)
+        {
+            Ammo = Mathf.Min(_weapon.magazineSize, Ammo + rounds);
+            _reloadEnd = -1f;
+        }
+
         /// <summary>
         /// Checks one shot (all its pellets) and, if accepted, spends a round and a fire token.
         /// </summary>
@@ -65,13 +78,6 @@ namespace Deadfreight.Player
 
             // Written as !(a <= b) so NaN from a bad client fails the check.
             if (!((origin - serverEye).sqrMagnitude <= _originTolerance * _originTolerance)) return Verdict.Reject;
-
-            // Finish a reload lazily, when the next shot arrives.
-            if (_reloadEnd >= 0f && now >= _reloadEnd)
-            {
-                Ammo = _weapon.magazineSize;
-                _reloadEnd = -1f;
-            }
 
             // Token bucket: refills at the weapon's fire rate, so bunched packets still pass.
             _fireTokens = Mathf.Min(1 + _burstAllowance, _fireTokens + (now - _lastTokenTime) / _weapon.fireInterval);

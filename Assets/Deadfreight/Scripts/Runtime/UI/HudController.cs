@@ -164,7 +164,7 @@ namespace Deadfreight.UI
             ammoText.gameObject.SetActive(show);
             if (!show) return;
 
-            ammoText.text = _weapon.IsReloading ? "Reloading..." : $"{_weapon.Ammo} / {_weapon.Weapon.magazineSize}";
+            ammoText.text = _weapon.IsReloading ? "Reloading..." : $"{_weapon.Ammo} / {_weapon.Reserve}";
         }
 
         // ============================================================
