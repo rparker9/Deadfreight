@@ -3,6 +3,7 @@
     "rootNamespace": "Deadfreight.World",
     "references": [
         "Deadfreight.Core",
+        "Deadfreight.Audio",
         "Unity.Netcode.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
     ],

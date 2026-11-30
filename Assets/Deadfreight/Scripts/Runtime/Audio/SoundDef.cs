@@ -55,8 +55,11 @@ namespace Deadfreight.Audio
                 Debug.LogWarning($"[SoundDef] {name}: Max Distance must be more than Min Distance.", this);
         }
 
-        /// <summary>Sets a source up to play this once. False (with an error) if the asset isn't set up.</summary>
-        internal bool Apply(AudioSource source, bool spatial)
+        /// <summary>
+        /// Sets a source up to play this once, at <paramref name="volume"/> times its usual loudness.
+        /// False (with an error) if the asset isn't set up.
+        /// </summary>
+        internal bool Apply(AudioSource source, bool spatial, float volume)
         {
             if (clips.Length == 0) { Debug.LogError($"[SoundDef] {name}: no clips.", this); return false; }
             if (output == null) { Debug.LogError($"[SoundDef] {name}: no Output mixer group.", this); return false; }
@@ -72,7 +75,7 @@ namespace Deadfreight.Audio
 
             source.clip = clip;
             source.outputAudioMixerGroup = output;
-            source.volume = Random.Range(volumeMin, volumeMax);
+            source.volume = Random.Range(volumeMin, volumeMax) * volume;
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.spatialBlend = spatial ? 1f : 0f;
             source.minDistance = minDistance;

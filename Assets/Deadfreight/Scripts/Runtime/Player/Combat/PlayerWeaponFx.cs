@@ -96,7 +96,8 @@ namespace Deadfreight.Player
                 if (def.tracerPrefab != null)
                     Instantiate(def.tracerPrefab).Init(from, hits[i].Point);
 
-                if (!hits[i].HitSurface) continue;
+                if (!hits[i].HitSurface) 
+                    continue;
 
                 if (def.impactPrefab != null)
                     Destroy(Instantiate(def.impactPrefab, hits[i].Point, Quaternion.LookRotation(hits[i].Normal)), 3f);

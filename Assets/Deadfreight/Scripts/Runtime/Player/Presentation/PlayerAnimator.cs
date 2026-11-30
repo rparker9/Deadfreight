@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using UnityEngine;
 using Deadfreight.Vehicles;
@@ -8,9 +9,13 @@ namespace Deadfreight.Player
     /// <summary>
     /// Presentation only: drives the character Animator and body rotation from PlayerState.
     ///
-    /// - Remote players (everyone you see): full locomotion, every frame.
-    /// - Your own player: body hidden (first person), except in a third-person vehicle seat,
-    ///   where it's shown sitting and facing the seat.
+    /// - Every player, on every machine: full locomotion, every frame.
+    /// - Your own player: body hidden (first person), except in a third-person vehicle seat, where it's shown
+    ///   sitting. Hidden, it still animates: its walk cycle is the stride clock for your head bob and footsteps,
+    ///   so they match the animation everyone else sees.
+    ///
+    /// Stride clock: the Locomotion state's normalized time. FootDown fires as each foot touches down;
+    /// StrideCycle says where in the two-step cycle the body is.
     ///
     /// Everything is read from synced state every frame, so late joiners are correct immediately.
     /// Missing optional Animator parameters are skipped quietly.
@@ -53,6 +58,13 @@ namespace Deadfreight.Player
         [Tooltip("Limits on the playback rate. Hitting a limit means your movement speed and the clip are far apart.")]
         [SerializeField] private Vector2 playbackRateRange = new(0.6f, 1.6f);
 
+        [Header("Steps")]
+        [Tooltip("The walk/run/sprint state on the base layer. Its normalized time is the stride clock.")]
+        [SerializeField] private string locomotionState = "Locomotion";
+        [Tooltip("Where the first foot touches down in the locomotion clips, as a fraction of the cycle (0-0.5). " +
+                 "The other foot lands half a cycle later. Scrub Walk01_Forward's preview to find it.")]
+        [SerializeField, Range(0f, 0.5f)] private float footContact = 0f;
+
         [Header("Tuning")]
         [Tooltip("Smooth gait changes (seconds, 0 = instant)")]
         [SerializeField] private float speedSmoothTime = 0.1f;
@@ -62,6 +74,19 @@ namespace Deadfreight.Player
         [SerializeField] private float bodyRotationSpeed = 720f;
 
         private const float Epsilon = 0.001f;
+        /// <summary>Below this gait the blend tree is mostly idle: no steps.</summary>
+        private const float MinStepGait = 0.1f;
+
+        // ---- Stride clock (every machine) ----
+
+        /// <summary>A foot touched down in the walk/run/sprint cycle.</summary>
+        public event Action FootDown;
+
+        /// <summary>Walking or running on the ground in the locomotion state, so StrideCycle means something.</summary>
+        public bool IsStepping { get; private set; }
+
+        /// <summary>0..1 over one full stride (two steps). 0 and 0.5 are the feet touching down.</summary>
+        public float StrideCycle { get; private set; }
 
         private Animator _animator;
         private PlayerState _state;
@@ -72,6 +97,9 @@ namespace Deadfreight.Player
         private int _isGrounded, _isJumping, _isCrouching, _isSprinting;
         private int _holdPose, _isSeated;
         private int _locomotionSpeed;
+
+        private int _locomotionHash;
+        private float _lastStrideTime = float.NaN;   // last frame's stride time (cycles since the first foot down)
 
         private float _gait;            // 0 idle, 1 walk, 2 run, 3 sprint (smoothed)
         private float _gaitVelocity;
@@ -124,6 +152,10 @@ namespace Deadfreight.Player
             _isSeated = Param(isSeatedParam);
             _locomotionSpeed = Param(locomotionSpeedParam);
 
+            _locomotionHash = Animator.StringToHash(locomotionState);
+            if (!_animator.HasState(0, _locomotionHash))
+                Debug.LogError($"[PlayerAnimator] No '{locomotionState}' state on the Animator's base layer: no footsteps or head bob.", this);
+
             if (movementSettings == null && TryGetComponent(out PlayerMotor motor))
                 movementSettings = motor.Settings;
         }
@@ -133,27 +165,29 @@ namespace Deadfreight.Player
             if (IsOwner)
             {
                 SetBodyVisible(false); // first person
-                return;
+                // Hidden renderers would otherwise stop it: it's still the stride clock.
+                _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             }
 
             // Start from the current state with no smoothing (correct for late joiners).
-            UpdateRemote(instant: true);
+            Animate(instant: true);
         }
 
         private void LateUpdate()
         {
             if (!IsSpawned || _animator == null) return;
 
-            if (IsOwner) UpdateOwner();
-            else UpdateRemote(instant: false);
+            if (IsOwner) UpdateOwnerVisibility();
+            Animate(instant: false);
+            UpdateStrideClock();
         }
 
         // ============================================================
         // MODES
         // ============================================================
 
-        /// <summary>Everyone else: full locomotion from synced state.</summary>
-        private void UpdateRemote(bool instant)
+        /// <summary>Full locomotion from synced state (every player, every machine).</summary>
+        private void Animate(bool instant)
         {
             SetLocomotion(instant);
 
@@ -167,18 +201,43 @@ namespace Deadfreight.Player
         }
 
         /// <summary>Our own player: only visible (sitting) in a third-person seat.</summary>
-        private void UpdateOwner()
+        private void UpdateOwnerVisibility()
         {
             VehicleSeat seat = _seating != null ? _seating.CurrentSeat : null;
             bool show = seat != null && seat.ThirdPerson;
 
             if (show != _ownerBodyVisible)
                 SetBodyVisible(show);
+        }
 
-            if (!show) return;
+        /// <summary>
+        /// Reads the Locomotion state's normalized time (it counts up by 1 per cycle while the clips loop) and
+        /// raises FootDown each time it passes a foot contact: Foot Contact, then half a cycle later.
+        /// Only while actually moving on the ground; otherwise not stepping.
+        /// </summary>
+        private void UpdateStrideClock()
+        {
+            AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
+            bool stepping = info.shortNameHash == _locomotionHash && _gait >= MinStepGait
+                            && _state.IsGrounded.Value && !_state.IsSeated;
 
-            ApplyPoses();
-            ApplyBodyRotation(instant: true);
+            if (!stepping)
+            {
+                IsStepping = false;
+                _lastStrideTime = float.NaN;
+                return;
+            }
+
+            float t = info.normalizedTime - footContact;   // whole numbers = first foot down, halves = second
+            StrideCycle = t - Mathf.Floor(t);
+            IsStepping = true;
+
+            // Passed a half-cycle mark since last frame (and the state didn't restart) = a foot came down.
+            if (!float.IsNaN(_lastStrideTime) && t > _lastStrideTime
+                && Mathf.Floor(t * 2f) > Mathf.Floor(_lastStrideTime * 2f))
+                FootDown?.Invoke();
+
+            _lastStrideTime = t;
         }
 
         // ============================================================

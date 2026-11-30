@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Deadfreight.Audio;
 
 namespace Deadfreight.World
 {
     /// <summary>
-    /// Optional: put on ground colliders to change how vehicle wheels behave (and later footsteps, sounds) on them.
-    /// No component = road (1, 1).
+    /// Optional: put on ground colliders to change how vehicle wheels behave and how footsteps sound on them.
+    /// No component = road (1, 1) with the player's default footsteps.
     ///
     /// Suggested starting values:
     ///   Road / packed dirt   rolling 1     grip 1
@@ -20,9 +21,12 @@ namespace Deadfreight.World
         [SerializeField] private float rollingResistance = 1f;
         [Tooltip("Multiplies sideways grip and braking")]
         [SerializeField] private float grip = 1f;
+        [Tooltip("Footsteps on this ground. Empty = the player's Default Footsteps.")]
+        [SerializeField] private SoundDef footsteps;
 
         public float RollingResistance => rollingResistance;
         public float Grip => grip;
+        public SoundDef Footsteps => footsteps;
 
         /// <summary>Sets the feel from code, for ground that is generated rather than placed by hand.</summary>
         public void Configure(float rollingResistance, float grip)

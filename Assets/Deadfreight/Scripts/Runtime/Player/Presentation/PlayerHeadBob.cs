@@ -4,9 +4,12 @@ using UnityEngine;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// OWNER-ONLY, PRESENTATION ONLY: moves the first-person camera with your body. Footstep bob that follows
-    /// your speed, a lean when strafing, a dip when you land (deeper the faster you fell), and slow breathing
-    /// while still. Settings in HeadBobSettings.
+    /// OWNER-ONLY, PRESENTATION ONLY: moves the first-person camera with your body. Footstep bob, a lean when
+    /// strafing, a dip when you land (deeper the faster you fell), and slow breathing while still.
+    /// Settings in HeadBobSettings.
+    ///
+    /// The bob's timing comes from your (hidden) body's walk cycle (PlayerAnimator.StrideCycle): the head dips
+    /// as each foot touches down, in step with your footstep sounds and the animation other players see.
     ///
     /// It only hands an offset to PlayerCameraController (SetViewOffset), which applies it in first person.
     /// The EyePoint never moves, so shots, reach and what other players see are unaffected.
@@ -15,6 +18,7 @@ namespace Deadfreight.Player
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerState), typeof(PlayerMotor), typeof(PlayerCameraController))]
+    [RequireComponent(typeof(PlayerAnimator))]
     public sealed class PlayerHeadBob : NetworkBehaviour
     {
         [SerializeField] private HeadBobSettings settings;
@@ -23,8 +27,9 @@ namespace Deadfreight.Player
         private PlayerMotor _motor;
         private PlayerCameraController _camera;
         private MovementSettings _movement;
+        private PlayerAnimator _body;
 
-        private float _phase;          // footstep cycle, 0..2pi (half a cycle per step)
+        private float _phase;          // the body's stride cycle, 0..2pi (feet down at 0 and pi)
         private float _weight;         // 0..1, fades the bob in and out
         private Vector3 _bob;          // eased footstep offset
         private float _bobRoll;
@@ -40,6 +45,7 @@ namespace Deadfreight.Player
             _state = GetComponent<PlayerState>();
             _motor = GetComponent<PlayerMotor>();
             _camera = GetComponent<PlayerCameraController>();
+            _body = GetComponent<PlayerAnimator>();
         }
 
         public override void OnNetworkSpawn()
@@ -80,8 +86,10 @@ namespace Deadfreight.Player
             float targetWeight = onFoot && grounded ? Mathf.Clamp01(gait) : 0f;
             _weight = Mathf.MoveTowards(_weight, targetWeight, settings.fadeSpeed * dt);
 
-            if (grounded && gait > 0.05f)
-                _phase = Mathf.Repeat(_phase + step.stepsPerSecond * Mathf.PI * dt, 2f * Mathf.PI);
+            // Dips (cos = ±1) land on the body's foot contacts (cycle 0 and 0.5). Not stepping: hold the phase
+            // while the bob fades out.
+            if (_body.IsStepping)
+                _phase = _body.StrideCycle * 2f * Mathf.PI;
 
             float scale = _weight * DirectionScale(input);
             float side = Mathf.Sin(_phase);

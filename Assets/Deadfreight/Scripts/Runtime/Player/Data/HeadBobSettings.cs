@@ -12,14 +12,12 @@ namespace Deadfreight.Player
     public sealed class HeadBobSettings : ScriptableObject
     {
         /// <summary>
-        /// One gait's bob. Faster movement mostly means a bigger bob, not a much faster one:
-        /// stride length grows with speed far more than step rate does.
+        /// One gait's bob size. How fast it bobs isn't set here: it follows the body animation's walk cycle
+        /// (one dip per step, one side-to-side sway per two steps).
         /// </summary>
         [Serializable]
         public struct Gait
         {
-            [Tooltip("Footsteps per second (one dip per step, one side-to-side sway per two steps)")]
-            public float stepsPerSecond;
             [Tooltip("Up/down")]
             [Unit("m")] public float vertical;
             [Tooltip("Side to side")]
@@ -29,7 +27,6 @@ namespace Deadfreight.Player
 
             public static Gait Lerp(Gait a, Gait b, float t) => new()
             {
-                stepsPerSecond = Mathf.Lerp(a.stepsPerSecond, b.stepsPerSecond, t),
                 vertical = Mathf.Lerp(a.vertical, b.vertical, t),
                 horizontal = Mathf.Lerp(a.horizontal, b.horizontal, t),
                 roll = Mathf.Lerp(a.roll, b.roll, t),
@@ -37,11 +34,11 @@ namespace Deadfreight.Player
         }
 
         [Header("Footsteps (per gait, blended by speed)")]
-        public Gait walk = new() { stepsPerSecond = 1.8f, vertical = 0.025f, horizontal = 0.015f, roll = 0.4f };
-        public Gait run = new() { stepsPerSecond = 2.4f, vertical = 0.040f, horizontal = 0.025f, roll = 0.7f };
-        public Gait sprint = new() { stepsPerSecond = 2.9f, vertical = 0.055f, horizontal = 0.035f, roll = 1.2f };
+        public Gait walk = new() { vertical = 0.025f, horizontal = 0.015f, roll = 0.4f };
+        public Gait run = new() { vertical = 0.040f, horizontal = 0.025f, roll = 0.7f };
+        public Gait sprint = new() { vertical = 0.055f, horizontal = 0.035f, roll = 1.2f };
         [Tooltip("Used instead of the above while crouching")]
-        public Gait crouch = new() { stepsPerSecond = 1.4f, vertical = 0.015f, horizontal = 0.012f, roll = 0.3f };
+        public Gait crouch = new() { vertical = 0.015f, horizontal = 0.012f, roll = 0.3f };
 
         [Tooltip("Bob size when moving sideways, as a fraction of normal")]
         [Range(0f, 1f)] public float strafeScale = 0.75f;

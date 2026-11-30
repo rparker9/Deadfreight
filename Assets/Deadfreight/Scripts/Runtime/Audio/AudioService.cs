@@ -56,13 +56,17 @@ namespace Deadfreight.Audio
         // API
         // ============================================================
 
-        /// <summary>Play once at a point in the world, using the sound's 3D settings.</summary>
-        public static void PlayAt(SoundDef sound, Vector3 position) => Play(sound, position, spatial: true);
+        /// <summary>
+        /// Play once at a point in the world, using the sound's 3D settings. <paramref name="volume"/> scales the
+        /// sound's own volume, for one sound used at different loudness (soft and heavy footsteps).
+        /// </summary>
+        public static void PlayAt(SoundDef sound, Vector3 position, float volume = 1f) =>
+            Play(sound, position, spatial: true, volume);
 
         /// <summary>Play once with no position, straight into both ears: UI, and your own gunshots.</summary>
-        public static void Play2D(SoundDef sound) => Play(sound, Vector3.zero, spatial: false);
+        public static void Play2D(SoundDef sound, float volume = 1f) => Play(sound, Vector3.zero, spatial: false, volume);
 
-        private static void Play(SoundDef sound, Vector3 position, bool spatial)
+        private static void Play(SoundDef sound, Vector3 position, bool spatial, float volume)
         {
             if (s_instance == null)
             {
@@ -76,7 +80,7 @@ namespace Deadfreight.Audio
             }
 
             if (spatial && !s_instance.InRange(sound, position)) return;
-            s_instance.PlayOn(s_instance.FreeVoice(), sound, position, spatial);
+            s_instance.PlayOn(s_instance.FreeVoice(), sound, position, spatial, volume);
         }
 
         /// <summary>Within the sound's Max Distance of the listener. No active listener = nobody hears it anyway.</summary>
@@ -106,10 +110,10 @@ namespace Deadfreight.Audio
             return oldest;
         }
 
-        private void PlayOn(int voice, SoundDef sound, Vector3 position, bool spatial)
+        private void PlayOn(int voice, SoundDef sound, Vector3 position, bool spatial, float volume)
         {
             AudioSource source = _sources[voice];
-            if (!sound.Apply(source, spatial)) return;
+            if (!sound.Apply(source, spatial, volume)) return;
 
             source.transform.position = position;
             _startTimes[voice] = Time.unscaledTime;
