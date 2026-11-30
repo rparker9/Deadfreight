@@ -24,8 +24,6 @@ namespace Deadfreight.Player
         [SerializeField] private SoundDef defaultFootsteps;
         [Tooltip("What counts as ground when picking the surface sound: Default, plus Vehicle if players stand on vehicles.")]
         [SerializeField] private LayerMask groundMask = 1;
-        [Tooltip("Walk, run and sprint speeds, for loudness. Empty = taken from PlayerMotor.")]
-        [SerializeField] private MovementSettings movementSettings;
 
         [Header("Loudness (times the sound's own volume)")]
         [SerializeField, Range(0f, 1f)] private float crouchVolume = 0.25f;
@@ -50,13 +48,8 @@ namespace Deadfreight.Player
         {
             _state = GetComponent<PlayerState>();
             _body = GetComponent<PlayerAnimator>();
-            if (movementSettings == null && TryGetComponent(out PlayerMotor motor))
-                movementSettings = motor.Settings;
-
             if (defaultFootsteps == null)
                 Debug.LogError($"[PlayerFootsteps] {name}: no Default Footsteps.", this);
-            if (movementSettings == null)
-                Debug.LogError($"[PlayerFootsteps] {name}: no MovementSettings (and no PlayerMotor to take them from).", this);
         }
 
         private void OnEnable() => _body.FootDown += OnFootDown;
@@ -65,10 +58,7 @@ namespace Deadfreight.Player
         /// <summary>The body animation put a foot down (only while walking or running on the ground).</summary>
         private void OnFootDown()
         {
-            if (movementSettings == null) return;
-
-            float gait = movementSettings.Gait(_state.Speed.Value);
-            Step(_state.IsCrouching.Value ? crouchVolume : ByGait(gait, walkVolume, runVolume, sprintVolume));
+            Step(_state.IsCrouching.Value ? crouchVolume : ByGait(_body.Gait, walkVolume, runVolume, sprintVolume));
         }
 
         /// <summary>Landings: a step after real airtime. Seated players never land.</summary>

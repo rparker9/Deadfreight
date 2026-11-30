@@ -14,7 +14,9 @@ namespace Deadfreight.Player
     /// moving the opposite way, which is what you'd see from that camera.
     ///
     /// Animator parameters it drives (names must match the controller):
-    ///   Gait (float: 0 still, 1 walk, 2 run), Aiming, Crouching, Armed (bools), Fire, Reload (triggers).
+    ///   Gait (float: 0 still, 1 walk, 2 run), Aiming, Crouching, Armed (bools), Fire, Reload (triggers),
+    ///   StrideCycle (float 0..1): the Motion Time of the looping states (Locomotion, Crouch, Aim), so the
+    ///   arms' walk cycle follows the body's stride clock (see FollowStride) instead of running on its own.
     /// A state tagged "Hidden" means the arms are put away: nothing is drawn.
     /// </summary>
     [DisallowMultipleComponent]
@@ -28,6 +30,10 @@ namespace Deadfreight.Player
         private static readonly int ArmedId = Animator.StringToHash("Armed");
         private static readonly int FireId = Animator.StringToHash("Fire");
         private static readonly int ReloadId = Animator.StringToHash("Reload");
+        private static readonly int StrideCycleId = Animator.StringToHash("StrideCycle");
+
+        /// <summary>How fast the arms' cycle pulls onto the body's stride when you start moving (per second).</summary>
+        private const float StrideLockRate = 8f;
 
         [SerializeField] private Animator animator;
         [Tooltip("The rig's 'camera' bone (Arms_Armature/root/camera)")]
@@ -42,12 +48,16 @@ namespace Deadfreight.Player
         [Tooltip("Extra offset of the arms in view space after alignment (right, up, forward). Normally 0.")]
         [Unit("m")][SerializeField] private Vector3 viewOffset = Vector3.zero;
 
-        [Header("Feel")]
-        [Tooltip("How quickly the walk/run blend follows your speed")]
-        [Unit("s")][SerializeField, Min(0f)] private float gaitDamping = 0.1f;
+        [Header("Stride")]
+        [Tooltip("Shifts the arms' walk cycle against your footsteps, as a fraction of a cycle. 0 = the clips' " +
+                 "start lines up with the first foot down. Change it if the gun dips between steps instead of on them.")]
+        [SerializeField, Range(0f, 1f)] private float strideOffset = 0f;
 
         private Renderer[] _renderers;
         private bool _visible = true;
+
+        private float _cycle;                       // the arms' cycle, 0..1 (sent as StrideCycle)
+        private float _lastStride = float.NaN;      // last frame's body stride, while stepping
 
         /// <summary>Where the gun goes (hand_item_r).</summary>
         public Transform GunSocket => gunSocket;
@@ -77,10 +87,37 @@ namespace Deadfreight.Player
         /// <summary>Called every frame with what the player is doing.</summary>
         public void SetState(float gait, bool aiming, bool crouching, bool armed, float dt)
         {
-            animator.SetFloat(GaitId, gait, gaitDamping, dt);
+            animator.SetFloat(GaitId, gait);   // already smoothed (PlayerAnimator.Gait)
             animator.SetBool(AimingId, aiming);
             animator.SetBool(CrouchingId, crouching);
             animator.SetBool(ArmedId, armed);
+        }
+
+        /// <summary>
+        /// Called every frame. Moving: the arms' cycle advances with the body's stride and is pulled onto it
+        /// (plus Stride Offset), so the gun dips with your steps. Still: it runs at the clip's own pace, so the
+        /// idle keeps breathing. The pull takes a few frames, so starting to walk doesn't snap the pose.
+        /// </summary>
+        public void FollowStride(bool stepping, float strideCycle, float dt)
+        {
+            if (stepping)
+            {
+                // Advance by however far the body moved through its stride, then close the gap.
+                if (!float.IsNaN(_lastStride)) _cycle += Mathf.Repeat(strideCycle - _lastStride, 1f);
+                _lastStride = strideCycle;
+
+                float gap = Mathf.Repeat(strideCycle + strideOffset - _cycle + 0.5f, 1f) - 0.5f;   // -0.5..0.5
+                _cycle += gap * (1f - Mathf.Exp(-StrideLockRate * dt));
+            }
+            else
+            {
+                _lastStride = float.NaN;
+                float length = animator.GetCurrentAnimatorStateInfo(0).length;
+                if (length > 0.01f && !float.IsInfinity(length)) _cycle += dt / length;
+            }
+
+            _cycle = Mathf.Repeat(_cycle, 1f);
+            animator.SetFloat(StrideCycleId, _cycle);
         }
 
         public void PlayFire() => animator.SetTrigger(FireId);

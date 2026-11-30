@@ -49,7 +49,7 @@ namespace Deadfreight.Player
 
         private PlayerWeapon _weapon;
         private PlayerState _state;
-        private MovementSettings _movement;
+        private PlayerAnimator _body;    // gait and stride clock, shared with the head bob and footsteps
         private Camera _camera;          // main camera (your view of the world)
         private Camera _viewCamera;      // draws the arms and gun, at the world origin
         private Transform _muzzleWorld;  // where the gun's muzzle appears in the world (for tracers)
@@ -72,7 +72,7 @@ namespace Deadfreight.Player
         {
             _weapon = GetComponent<PlayerWeapon>();
             _state = GetComponent<PlayerState>();
-            if (TryGetComponent(out PlayerMotor motor)) _movement = motor.Settings;
+            _body = GetComponent<PlayerAnimator>();
             if (cameraController == null)
                 cameraController = GetComponent<PlayerCameraController>();
         }
@@ -128,7 +128,7 @@ namespace Deadfreight.Player
             }
             if (armsPrefab == null) Fail("Arms Prefab is not set.");
             if (_camera == null) Fail("No main camera on the PlayerCameraController.");
-            if (_movement == null) Fail("No MovementSettings on the PlayerMotor (needed for the walk/run blend).");
+            if (_body == null) Fail("No PlayerAnimator (its gait and stride clock drive the arms' walk cycle).");
 
             _viewLayer = LayerMask.NameToLayer(viewModelLayer);
             if (_viewLayer < 0) Fail($"There is no '{viewModelLayer}' layer (add it in Tags & Layers).");
@@ -249,8 +249,9 @@ namespace Deadfreight.Player
         private void PoseArms(WeaponDefinition def, bool armed, float dt)
         {
             bool onFoot = !_state.IsSeated;
-            float gait = onFoot ? Mathf.Min(CurrentGait(), 2f) : 0f;   // the clips have walk and run; sprint uses run
+            float gait = onFoot ? Mathf.Min(_body.Gait, 2f) : 0f;   // the clips have walk and run; sprint uses run
             _arms.SetState(gait, armed && _weapon.IsAiming, onFoot && _state.IsCrouching.Value, armed, dt);
+            _arms.FollowStride(onFoot && _body.IsStepping, _body.StrideCycle, dt);
 
             _model.transform.SetLocalPositionAndRotation(def.armsGripPosition, Quaternion.Euler(def.armsGripRotation));
 
@@ -292,12 +293,6 @@ namespace Deadfreight.Player
 
             Vector2 swayTarget = Vector2.ClampMagnitude(-turnRate * def.swayAmount, def.swayMax);
             _sway = Vector2.Lerp(_sway, swayTarget, 1f - Mathf.Exp(-def.swaySmoothing * dt));
-        }
-
-        /// <summary>0 standing still, 1 walk, 2 run, 3 sprint (blended in between).</summary>
-        private float CurrentGait()
-        {
-            return _movement.Gait(_state.Speed.Value);
         }
     }
 }

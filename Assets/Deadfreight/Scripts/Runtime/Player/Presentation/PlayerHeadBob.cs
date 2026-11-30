@@ -26,7 +26,6 @@ namespace Deadfreight.Player
         private PlayerState _state;
         private PlayerMotor _motor;
         private PlayerCameraController _camera;
-        private MovementSettings _movement;
         private PlayerAnimator _body;
 
         private float _phase;          // the body's stride cycle, 0..2pi (feet down at 0 and pi)
@@ -53,10 +52,8 @@ namespace Deadfreight.Player
             enabled = false;
             if (!IsOwner) return;
 
-            _movement = _motor.Settings;
             if (settings == null) Debug.LogError("[PlayerHeadBob] No HeadBobSettings assigned. No head bob.", this);
-            if (_movement == null) Debug.LogError("[PlayerHeadBob] PlayerMotor has no MovementSettings. No head bob.", this);
-            if (settings == null || _movement == null) return;
+            if (settings == null) return;
 
             _noiseSeed = Random.Range(0f, 100f);
             _motor.Landed += OnLanded;
@@ -77,7 +74,7 @@ namespace Deadfreight.Player
             bool onFoot = !_state.IsSeated;
             bool grounded = _state.IsGrounded.Value;
             Vector2 input = onFoot ? _state.MoveInput.Value : Vector2.zero;
-            float gait = onFoot ? _movement.Gait(_state.Speed.Value) : 0f;
+            float gait = onFoot ? _body.Gait : 0f;
 
             // ---- Footsteps ----
             HeadBobSettings.Gait step = _state.IsCrouching.Value ? settings.crouch : settings.ForGait(gait);

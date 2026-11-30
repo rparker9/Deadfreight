@@ -16,11 +16,12 @@ namespace Deadfreight.Player
     ///
     /// Stride clock: the Locomotion state's normalized time. FootDown fires as each foot touches down;
     /// StrideCycle says where in the two-step cycle the body is.
+    /// Gait: the one smoothed gait (0 still, 1 walk, 2 run, 3 sprint) that the arms, head bob and footsteps read.
     ///
     /// Everything is read from synced state every frame, so late joiners are correct immediately.
     /// Missing optional Animator parameters are skipped quietly.
     /// </summary>
-    [RequireComponent(typeof(PlayerState))]
+    [RequireComponent(typeof(PlayerState), typeof(PlayerMotor))]
     public sealed class PlayerAnimator : NetworkBehaviour
     {
         [Header("Character Model")]
@@ -46,9 +47,7 @@ namespace Deadfreight.Player
         [Tooltip("Float: clip playback rate, so feet match the ground (use as the Locomotion state's Speed Multiplier)")]
         [SerializeField] private string locomotionSpeedParam = "LocomotionSpeed";
 
-        [Header("Locomotion")]
-        [Tooltip("Walk, run and sprint speeds that map to blend 1, 2 and 3. Empty = taken from PlayerMotor.")]
-        [SerializeField] private MovementSettings movementSettings;
+        [Header("Locomotion (walk, run and sprint speeds come from PlayerMotor's MovementSettings)")]
         [Tooltip("How fast the walk clips travel. Read it from Walk01_Forward [RM]: Inspector > Animation > Average Velocity (z).")]
         [Unit("m/s")][SerializeField] private float walkClipSpeed = 1.5f;
         [Tooltip("How fast the run clips travel (Run01_Forward [RM], same place)")]
@@ -88,9 +87,13 @@ namespace Deadfreight.Player
         /// <summary>0..1 over one full stride (two steps). 0 and 0.5 are the feet touching down.</summary>
         public float StrideCycle { get; private set; }
 
+        /// <summary>0 still, 1 walk, 2 run, 3 sprint, smoothed. The one gait every presentation system reads.</summary>
+        public float Gait => _gait;
+
         private Animator _animator;
         private PlayerState _state;
         private PlayerSeating _seating;
+        private MovementSettings _movement;
 
         // Parameter hashes (0 = the Animator doesn't have it; skipped)
         private int _moveSpeed, _moveX, _moveY;
@@ -156,8 +159,9 @@ namespace Deadfreight.Player
             if (!_animator.HasState(0, _locomotionHash))
                 Debug.LogError($"[PlayerAnimator] No '{locomotionState}' state on the Animator's base layer: no footsteps or head bob.", this);
 
-            if (movementSettings == null && TryGetComponent(out PlayerMotor motor))
-                movementSettings = motor.Settings;
+            _movement = GetComponent<PlayerMotor>().Settings;
+            if (_movement == null)
+                Debug.LogError($"[PlayerAnimator] PlayerMotor on {name} has no MovementSettings: no locomotion.", this);
         }
 
         public override void OnNetworkSpawn()
@@ -304,8 +308,7 @@ namespace Deadfreight.Player
         }
 
         /// <summary>0 at rest, 1 walk, 2 run, 3 sprint (see MovementSettings.Gait).</summary>
-        private float GaitFromSpeed(float speed)
-            => movementSettings != null ? movementSettings.Gait(speed) : Mathf.Clamp(speed / 3f, 0f, 3f);
+        private float GaitFromSpeed(float speed) => _movement != null ? _movement.Gait(speed) : 0f;
 
         /// <summary>
         /// Actual speed / the speed the blended clips travel at, so feet match the ground.
