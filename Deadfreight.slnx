@@ -4,6 +4,7 @@
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Deadfreight.Editor.csproj" />
   <Project Path="Deadfreight.Vehicles.csproj" />
+  <Project Path="Deadfreight.Audio.csproj" />
   <Project Path="Deadfreight.Interaction.csproj" />
   <Project Path="Deadfreight.World.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />

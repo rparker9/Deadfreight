@@ -1,4 +1,5 @@
 using UnityEngine;
+using Deadfreight.Audio;
 using Deadfreight.Core;
 
 namespace Deadfreight.Combat
@@ -116,6 +117,16 @@ namespace Deadfreight.Combat
         public GameObject muzzleFlashPrefab;
         public GameObject impactPrefab;
 
+        [Header("Sound (cosmetic, local only)")]
+        [Tooltip("Played on every machine once per shot (not per pellet).")]
+        public SoundDef fireSound;
+
         public float DamageAt(float distance) => damage * falloff.Evaluate(Mathf.Clamp01(distance / range));
+
+        private void OnValidate()
+        {
+            if (fireSound == null)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Fire Sound, so its shots are silent.", this);
+        }
     }
 }

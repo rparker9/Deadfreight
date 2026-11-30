@@ -3,6 +3,7 @@
     "rootNamespace": "Deadfreight.Player",
     "references": [
         "Deadfreight.Core",
+        "Deadfreight.Audio",
         "Deadfreight.World",
         "Deadfreight.Interaction",
         "Deadfreight.Combat",

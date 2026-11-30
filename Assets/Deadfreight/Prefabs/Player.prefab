@@ -412,7 +412,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
-  weapon: {fileID: 11400000, guid: 7e32111b75fb09745badc886cc7791fb, type: 2}
+  weapon: {fileID: 11400000, guid: 69d49c25c270d4b4dbb985a9932cbb44, type: 2}
   eye: {fileID: 5164063342185096184}
   cameraController: {fileID: 7672420752586634341}
   hitMask:

@@ -3,6 +3,7 @@
     "rootNamespace": "Deadfreight.Combat",
     "references": [
         "Deadfreight.Core",
+        "Deadfreight.Audio",
         "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [],
