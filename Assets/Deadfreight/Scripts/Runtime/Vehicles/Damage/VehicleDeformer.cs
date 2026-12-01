@@ -13,6 +13,9 @@ namespace Deadfreight.Vehicles
     ///   crumple = noise from the vertex's position, so dents look creased rather than perfectly round
     /// Vertices at the same position (split for flat shading or UVs) always move together, so the mesh never tears.
     ///
+    /// It also writes how far each vertex was pushed (0..1 of Max Push) into the mesh's UV3 channel (x). The body
+    /// damage shader reads it to chip the paint around dents.
+    ///
     /// Requires: the body meshes' import setting Read/Write enabled. The body must not move relative to the
     /// vehicle root at runtime (no opening doors yet): each mesh's place on the root is measured once.
     /// </summary>
@@ -39,6 +42,7 @@ namespace Deadfreight.Vehicles
             public Vector3[] OriginalNormals;
             public Vector3[] RootPositions;  // the same vertices, root-local
             public Vector3[] Deformed;       // mesh-local, written each rebuild
+            public Vector2[] Damage;         // UV3: x = push 0..1, written each rebuild
             public Matrix4x4 RootToMesh;
         }
 
@@ -133,6 +137,7 @@ namespace Deadfreight.Vehicles
                 OriginalNormals = copy.normals,
                 RootPositions = rootPositions,
                 Deformed = new Vector3[original.Length],
+                Damage = new Vector2[original.Length],
                 RootToMesh = meshToRoot.inverse,
             };
         }
@@ -151,6 +156,7 @@ namespace Deadfreight.Vehicles
             for (int d = 0; d < count; d++) list[d] = dents[d];
 
             float maxPushSqr = maxPush * maxPush;
+            float toDamage = maxPush > 0f ? 1f / maxPush : 0f;
 
             foreach (Part part in _parts)
             {
@@ -175,14 +181,17 @@ namespace Deadfreight.Vehicles
                         push *= 1f + crumple * Crease(p);
                         if (push.sqrMagnitude > maxPushSqr) push = push.normalized * maxPush;
                         part.Deformed[v] = part.Original[v] + part.RootToMesh.MultiplyVector(push);
+                        part.Damage[v] = new Vector2(Mathf.Clamp01(push.magnitude * toDamage), 0f);
                     }
                     else
                     {
                         part.Deformed[v] = part.Original[v];
+                        part.Damage[v] = Vector2.zero;
                     }
                 }
 
                 part.Mesh.vertices = part.Deformed;
+                part.Mesh.SetUVs(3, part.Damage);
                 // No dents: the model's own normals, exactly as imported. Dented: shading follows the new shape.
                 if (count == 0) part.Mesh.normals = part.OriginalNormals;
                 else part.Mesh.RecalculateNormals();

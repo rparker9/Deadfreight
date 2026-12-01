@@ -26,6 +26,8 @@ namespace Deadfreight.Level
 
         [Tooltip("Texture covering the zone's ground. Empty = plain Preview Color.")]
         public TerrainLayer groundLayer;
+        [Tooltip("Trees, foliage and rocks on the zone's ground. Empty = bare (open water, rock faces...).")]
+        public GroundCover cover;
 
         /// <summary>
         /// Whether a cell fits: <paramref name="height01"/> is its height as a share of the relief, <paramref name="slope"/> rise over run.

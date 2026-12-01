@@ -80,6 +80,9 @@ namespace Deadfreight.Vehicles
                 HasImpact = _hasImpact,
                 ImpactSpeed = _lastImpact.Speed,
                 ImpactImpulse = _lastImpact.Impulse,
+                ImpactClosing = _lastImpact.ClosingSpeed,
+                ImpactOtherMass = _lastImpact.OtherBody != null && !_lastImpact.OtherBody.isKinematic
+                    ? _lastImpact.OtherBody.mass : 0f,
                 ImpactTime = _lastImpactTime,
                 ImpactWith = Fs64(_lastImpact.Other != null ? _lastImpact.Other.name : "?"),
 

@@ -15,10 +15,13 @@ namespace Deadfreight.Vehicles
     ///   - Zones: Front, Rear, Left, Right, each 1 (intact) to 0 (destroyed). Every hit also wears down the zone
     ///     it landed in, and each zone hurts the vehicle in its own way (see EFFECTS).
     ///   - Dents: a capped list of dents that VehicleDeformer turns into a crumpled body on every machine.
+    ///   - Holes: a capped list of bullet hits that VehicleDamageMarks hands to the shaders: holes on the body,
+    ///     cracks on the glass.
     ///
     /// Sources of damage:
-    ///   - Crashes (Vehicle.Impacted): damage and a dent, both from how much speed the hit took off.
-    ///   - Gunfire: damage only, through Health (no dents: bullet holes come with the damage shader).
+    ///   - Crashes (Vehicle.Impacted): damage and a dent, both from how fast the surfaces met and how heavy the
+    ///     other thing is.
+    ///   - Gunfire: damage through Health, and a hole where it hit (no dent).
     ///   - Anything else (claimants...): ServerHit.
     ///
     /// Requires: Vehicle + Health on the same object.
@@ -48,11 +51,14 @@ namespace Deadfreight.Vehicles
         [Header("Crashes")]
         [Tooltip("What can damage the vehicle by hitting it. Leave out the Player layer so running into people doesn't hurt it.")]
         [SerializeField] private LayerMask crashLayers = ~0;
-        [Tooltip("Crash speed (m/s) below which a crash does no damage. Crash speed = how much speed the hit took off " +
-                 "(impulse ÷ mass), so a scrape along a wall is gentle and a head-on hit is not.")]
+        [Tooltip("Crash speed (m/s) below which a crash does no damage. Crash speed = how fast the surfaces closed " +
+                 "(along the contact normal, so a scrape is gentle) × the other object's weight factor.")]
         [Unit("m/s")][SerializeField, Min(0f)] private float damageStartSpeed = 3f;
         [Tooltip("Damage per m/s of crash speed above Damage Start Speed")]
         [SerializeField, Min(0f)] private float damagePerSpeed = 6f;
+        [Tooltip("Anything at least this heavy (kg) hits at full strength. Lighter objects scale down by their mass: " +
+                 "a 40 kg crate at 400 counts 10%. Static scenery and kinematic objects (a carried pickup) are infinitely heavy.")]
+        [Unit("kg")][SerializeField, Min(0.01f)] private float fullDamageMass = 400f;
         [Tooltip("Hits closer together than this (s) count as one crash: only the hardest one does damage. " +
                  "One crash usually touches several colliders.")]
         [Unit("s")][SerializeField, Min(0f)] private float crashWindow = 0.2f;
@@ -71,6 +77,21 @@ namespace Deadfreight.Vehicles
         [Tooltip("A new dent this close to an old one (as a share of the old one's radius) deepens it instead of adding another")]
         [SerializeField, Range(0f, 1f)] private float mergeRadius = 0.5f;
 
+        [Header("Bullet holes")]
+        [Tooltip("Most holes kept. Past this, each new hole replaces the oldest. At most Hole Slots (the shader's array size).")]
+        [SerializeField, Range(1, HoleSlots)] private int maxHoles = HoleSlots;
+        [Tooltip("Hole mark width (m) for a hit doing Hole Reference Damage. Weaker hits make smaller marks.")]
+        [Unit("m")][SerializeField, Min(0.01f)] private float holeSize = 0.12f;
+        [Tooltip("Damage of a hit that makes a Hole Size mark (a typical rifle round)")]
+        [SerializeField, Min(0.01f)] private float holeReferenceDamage = 30f;
+        [Tooltip("Smallest and largest mark width (m), whatever the damage")]
+        [Unit("m")][SerializeField] private Vector2 holeSizeLimits = new(0.05f, 0.25f);
+        [Tooltip("A hit further than this (m) from the body colliders makes no hole (an explosion on the ground nearby)")]
+        [Unit("m")][SerializeField, Min(0f)] private float holeSurfaceTolerance = 0.05f;
+
+        /// <summary>Size of the shader's hole arrays. Must match VEHICLE_HOLE_SLOTS in VehicleDamage.hlsl.</summary>
+        public const int HoleSlots = 32;
+
         /// <summary>DamageInfo.AttackerClientId for damage nobody caused (crashes). 0 would be the host.</summary>
         public const ulong NoAttacker = ulong.MaxValue;
 
@@ -81,6 +102,10 @@ namespace Deadfreight.Vehicles
 
         private NetworkList<float> _zones;           // condition per VehicleZone, 1 = intact (server-written)
         private NetworkList<VehicleDent> _dents;     // server-written
+        private NetworkList<VehicleHole> _holes;     // server-written
+
+        private Collider[] _hitColliders;            // server: the body colliders (each has a Hitbox)
+        private uint _nextHoleSerial;                // server
 
         // Server: the crash being resolved (see crashWindow)
         private float _crashWindowEnd;
@@ -95,6 +120,12 @@ namespace Deadfreight.Vehicles
 
         /// <summary>EVERY MACHINE: the dent list changed (and once when spawned, for late joiners).</summary>
         public event Action DentsChanged;
+
+        /// <summary>Every bullet hole, in the root's local space. Read-only outside the server.</summary>
+        public NetworkList<VehicleHole> Holes => _holes;
+
+        /// <summary>EVERY MACHINE: the hole list changed (and once when spawned, for late joiners).</summary>
+        public event Action HolesChanged;
 
         public Health Health => _health;
 
@@ -129,8 +160,15 @@ namespace Deadfreight.Vehicles
         {
             _zones = new NetworkList<float>();
             _dents = new NetworkList<VehicleDent>();
+            _holes = new NetworkList<VehicleHole>();
             _vehicle = GetComponent<Vehicle>();
             _health = GetComponent<Health>();
+
+            Hitbox[] hitboxes = GetComponentsInChildren<Hitbox>(true);
+            _hitColliders = new Collider[hitboxes.Length];
+            for (int i = 0; i < hitboxes.Length; i++) _hitColliders[i] = hitboxes[i].GetComponent<Collider>();
+            if (hitboxes.Length == 0)
+                Debug.LogError($"[VehicleDamage] {name}: no Hitbox on the body colliders, so gunfire can't hurt it.", this);
         }
 
         public override void OnNetworkSpawn()
@@ -140,18 +178,23 @@ namespace Deadfreight.Vehicles
                 _zones.Clear();
                 for (int i = 0; i < ZoneCount; i++) _zones.Add(1f);
                 _dents.Clear();
+                _holes.Clear();
+                _nextHoleSerial = 0;
 
                 _vehicle.Impacted += OnImpacted;
                 _health.Damaged += OnDamaged;
             }
 
             _dents.OnListChanged += OnDentsListChanged;
-            DentsChanged?.Invoke();   // clients: the list arrived with the spawn
+            _holes.OnListChanged += OnHolesListChanged;
+            DentsChanged?.Invoke();   // clients: the lists arrived with the spawn
+            HolesChanged?.Invoke();
         }
 
         public override void OnNetworkDespawn()
         {
             _dents.OnListChanged -= OnDentsListChanged;
+            _holes.OnListChanged -= OnHolesListChanged;
             if (IsServer)
             {
                 _vehicle.Impacted -= OnImpacted;
@@ -160,6 +203,7 @@ namespace Deadfreight.Vehicles
         }
 
         private void OnDentsListChanged(NetworkListEvent<VehicleDent> change) => DentsChanged?.Invoke();
+        private void OnHolesListChanged(NetworkListEvent<VehicleHole> change) => HolesChanged?.Invoke();
 
         // ============================================================
         // SERVER API
@@ -170,7 +214,8 @@ namespace Deadfreight.Vehicles
         /// and a dent if dentStrength is above 0. For claimants, falling rocks, scripted events...
         /// </summary>
         /// <param name="damage">Point and Direction are world space. Direction = which way the blow pushes;
-        /// zero = straight toward the middle of the body.</param>
+        /// zero = straight toward the middle of the body. AttackerClientId: NoAttacker unless a player caused it
+        /// (a player's hit on the body also leaves a bullet hole).</param>
         /// <param name="dentStrength">0 = no dent, 1 = the biggest dent.</param>
         public void ServerHit(in DamageInfo damage, float dentStrength)
         {
@@ -191,8 +236,10 @@ namespace Deadfreight.Vehicles
         {
             if (impact.Other != null && (crashLayers & (1 << impact.Other.gameObject.layer)) == 0) return;
 
-            // Crash speed: the speed this hit took off the vehicle. A scrape barely changes it; a wall does.
-            float crashSpeed = impact.Impulse / Mathf.Max(1f, _vehicle.Body.mass);
+            // Crash speed: how fast the surfaces met (a scrape barely closes), scaled by how heavy the other thing is.
+            // Measured from the hit itself, not from how much the van moved, so a heavy thing hitting a parked van
+            // hurts it as much as the van hitting that thing.
+            float crashSpeed = impact.ClosingSpeed * MassFactor(impact.OtherBody);
 
             // One crash = several contacts in a few steps. Only the hardest of them counts, once.
             if (Time.time > _crashWindowEnd)
@@ -218,11 +265,61 @@ namespace Deadfreight.Vehicles
             }, dent);
         }
 
-        /// <summary>Health took damage (crash, gunfire, ServerHit): wear down the zone it landed in.</summary>
+        /// <summary>0..1: how hard the other object can hit. Scenery and kinematic bodies count as infinitely heavy.</summary>
+        private float MassFactor(Rigidbody other)
+        {
+            if (other == null || other.isKinematic) return 1f;
+            return Mathf.Clamp01(other.mass / fullDamageMass);
+        }
+
+        /// <summary>
+        /// Health took damage (crash, gunfire, ServerHit): wear down the zone it landed in. A player's shot
+        /// (anything with an attacker) also leaves a hole.
+        /// </summary>
         private void OnDamaged(DamageInfo damage)
         {
             int zone = (int)ZoneAt(transform.InverseTransformPoint(damage.Point));
             _zones[zone] = Mathf.Max(0f, _zones[zone] - damage.Amount / zoneStrength);
+
+            if (damage.AttackerClientId != NoAttacker)
+                ServerAddHole(damage);
+        }
+
+        private void ServerAddHole(in DamageInfo damage)
+        {
+            // Only hits on the body itself: an explosion's point is out on the ground, not on us.
+            if (!OnBodySurface(damage.Point)) return;
+            if (damage.Direction.sqrMagnitude < 1e-6f) return;   // no way to know which way to project it
+
+            float size = holeSize * Mathf.Sqrt(damage.Amount / holeReferenceDamage);
+            var hole = new VehicleHole
+            {
+                Point = transform.InverseTransformPoint(damage.Point),
+                Direction = transform.InverseTransformDirection(damage.Direction).normalized,
+                Size = Mathf.Clamp(size, holeSizeLimits.x, holeSizeLimits.y),
+                Serial = _nextHoleSerial++,
+            };
+
+            if (_holes.Count < maxHoles)
+            {
+                _holes.Add(hole);
+                return;
+            }
+
+            // Full: replace the oldest.
+            int oldest = 0;
+            for (int i = 1; i < _holes.Count; i++)
+                if (_holes[i].Serial < _holes[oldest].Serial) oldest = i;
+            _holes[oldest] = hole;
+        }
+
+        private bool OnBodySurface(Vector3 worldPoint)
+        {
+            float limit = holeSurfaceTolerance * holeSurfaceTolerance;
+            foreach (Collider body in _hitColliders)
+                if (body != null && (body.ClosestPoint(worldPoint) - worldPoint).sqrMagnitude <= limit)
+                    return true;
+            return false;
         }
 
         /// <summary>Which zone a root-local point is in: whichever side of the body it's furthest toward.</summary>

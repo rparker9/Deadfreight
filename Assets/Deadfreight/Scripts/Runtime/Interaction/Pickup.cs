@@ -5,8 +5,10 @@ namespace Deadfreight.Interaction
 {
     /// <summary>
     /// An object a player can pick up (E), carry in front of them, drop (E) and throw (Q).
-    /// SERVER-AUTHORITATIVE: while held, the server moves it kinematically to the holder's
-    /// hold point at a fixed angle; physics returns when it's dropped or thrown.
+    /// SERVER-AUTHORITATIVE: while held, the server pushes it toward the holder's hold point and angle with
+    /// physics, never kinematically. It keeps its real mass, so it shoves what it hits only as hard as its weight
+    /// allows: a carried box bumps a vehicle, it can't launch it. Its pull is capped (Max Carry Accel), so a box
+    /// pinned against a wall lags behind instead of forcing through.
     /// Clients keep the Rigidbody kinematic; NetworkTransform (Server authority) replicates it.
     ///
     /// Requires: NetworkObject + Rigidbody + Collider + NetworkTransform
@@ -18,6 +20,13 @@ namespace Deadfreight.Interaction
         [Header("Carry")]
         [Tooltip("How quickly the object catches up to the hold point (higher = snappier)")]
         [SerializeField] private float carryFollowSpeed = 20f;
+
+        [Tooltip("Strongest pull toward the hold point (m/s², on top of holding it up against gravity). " +
+                 "The push on anything it hits is this × its mass, so a light object can't move a heavy one.")]
+        [SerializeField, Min(0f)] private float maxCarryAccel = 60f;
+
+        [Tooltip("Strongest turn toward the carry angle (rad/s²)")]
+        [SerializeField, Min(0f)] private float maxCarryAngularAccel = 200f;
 
         [Tooltip("Rotation while carried, relative to the holder's facing (degrees)")]
         [SerializeField] private Vector3 carryRotation = Vector3.zero;
@@ -50,18 +59,28 @@ namespace Deadfreight.Interaction
         public override void OnNetworkSpawn()
         {
             // Only the server simulates; clients just display the replicated transform.
-            _rb.isKinematic = !IsServer || IsHeld;
+            _rb.isKinematic = !IsServer;
         }
 
         private void FixedUpdate()
         {
             if (!IsServer || !IsHeld) return;
 
-            float t = 1f - Mathf.Exp(-carryFollowSpeed * Time.fixedDeltaTime);
-            Quaternion targetRot = Quaternion.Euler(0f, _holderYaw, 0f) * Quaternion.Euler(carryRotation);
+            float dt = Time.fixedDeltaTime;
 
-            _rb.MovePosition(Vector3.Lerp(_rb.position, _target, t));
-            _rb.MoveRotation(Quaternion.Slerp(_rb.rotation, targetRot, t));
+            // Position: the velocity that would close the gap at carryFollowSpeed, reached with capped acceleration.
+            Vector3 wantedVelocity = (_target - _rb.position) * carryFollowSpeed;
+            Vector3 accel = Vector3.ClampMagnitude((wantedVelocity - _rb.linearVelocity) / dt, maxCarryAccel);
+            Vector3 holdUp = _rb.useGravity ? -Physics.gravity : Vector3.zero;   // held up for free, outside the cap
+            _rb.AddForce(accel + holdUp, ForceMode.Acceleration);
+
+            // Rotation: the same idea for the carry angle.
+            Quaternion targetRot = Quaternion.Euler(0f, _holderYaw, 0f) * Quaternion.Euler(carryRotation);
+            (targetRot * Quaternion.Inverse(_rb.rotation)).ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            Vector3 wantedSpin = float.IsFinite(axis.x) ? axis * (angle * Mathf.Deg2Rad * carryFollowSpeed) : Vector3.zero;
+            Vector3 angularAccel = Vector3.ClampMagnitude((wantedSpin - _rb.angularVelocity) / dt, maxCarryAngularAccel);
+            _rb.AddTorque(angularAccel, ForceMode.Acceleration);
         }
 
         // ============================================================
@@ -88,7 +107,7 @@ namespace Deadfreight.Interaction
             HolderClientId.Value = holderClientId;
             _target = target;
             _holderYaw = holderYaw;
-            _rb.isKinematic = true;
+            _rb.WakeUp();
             return true;
         }
 
@@ -105,8 +124,7 @@ namespace Deadfreight.Interaction
             if (!IsServer) return;
 
             HolderClientId.Value = NoHolder;
-            _rb.isKinematic = false;
-            _rb.WakeUp();
+            _rb.WakeUp();   // keeps the velocity it was carried with, so a swing-and-drop tosses it
         }
 
         public void ServerThrow(ulong holderClientId, Vector3 impulse)

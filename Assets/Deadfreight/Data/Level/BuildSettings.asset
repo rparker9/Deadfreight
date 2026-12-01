@@ -14,4 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RegionBuildSettings
   heightmapResolution: 2049
   alphamapResolution: 512
+  roadWidth: 6
+  roadShoulder: 12
+  treeRoadClearance: 5
+  rockRoadClearance: 4
+  foliageRoadClearance: 1
+  placeClearance: 12
+  treeMaxSlope: 0.6
+  treeGap: 2.5
+  treeThinFrom: 250
+  treeThinTo: 700
+  treeFarDensity: 0.4
+  maxTrees: 100000
+  maxRocks: 4000
+  detailResolution: 2048
+  foliagePatchScale: 40
+  treeDistance: 500
+  treeBillboardDistance: 150
+  detailDistance: 120
+  detailDensity: 1
   terrainMaterial: {fileID: 2100000, guid: 6aa744a8b65ac5f4ea3a642a565fa79e, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 331199bd4e2e2a74ebc326061c2c14a9, type: 2}

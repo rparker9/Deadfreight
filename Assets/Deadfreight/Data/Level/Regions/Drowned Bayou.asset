@@ -30,6 +30,7 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 9dcd4e6f34b85be41bae622151eb4468, type: 2}
+    cover: {fileID: 0}
   - name: Cypress swamp
     previewColor: {r: 0.3019608, g: 0.41960785, b: 0.22745098, a: 1}
     minHeight: 0.16
@@ -37,6 +38,7 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 9a4ba761abd327349917411ddfb17ff8, type: 2}
+    cover: {fileID: 11400000, guid: a01119d5a4d642828a57ac88a86f7bb3, type: 2}
   - name: Levee & hammock
     previewColor: {r: 0.4862745, g: 0.5411765, b: 0.30588236, a: 1}
     minHeight: 0.21
@@ -44,6 +46,7 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 647c71d8b8074844ba9171e012f76600, type: 2}
+    cover: {fileID: 11400000, guid: dced00098de543149c27f74b8263579a, type: 2}
   - name: Pine upland
     previewColor: {r: 0.5764706, g: 0.5686275, b: 0.36078432, a: 1}
     minHeight: 0
@@ -51,4 +54,57 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 81577ebd758a35c4db6d41164edda05b, type: 2}
+    cover: {fileID: 11400000, guid: 1ce0618585244ad19bbf679763a33b9a, type: 2}
+  outcrops:
+    pieces:
+    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    spacing: 30
+    chance: 0.6
+    clusterSize: {x: 2, y: 5}
+    clusterRadius: 5
+    followerScale: 0.5
+    sink: 0.35
+    alignToGround: 0.7
+  outcropSlopeStart: 0.45
+  outcropSlopeFull: 0.8
+  shoreStones:
+    pieces:
+    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    spacing: 12
+    chance: 0.35
+    clusterSize: {x: 2, y: 5}
+    clusterRadius: 3
+    followerScale: 0.5
+    sink: 0.2
+    alignToGround: 0.7
+  shoreRise: 1.5
+  shoreDepth: 0.3
   dayNight: {fileID: 11400000, guid: 52218b059c74ae049a50f538e5273f0a, type: 2}

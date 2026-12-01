@@ -32,9 +32,15 @@ namespace Deadfreight.Vehicles
         /// <summary>Relative speed at the moment of impact (m/s).</summary>
         public float Speed;
 
-        /// <summary>Collision impulse (N·s). Scales with mass, good for damage.</summary>
+        /// <summary>Collision impulse (N·s). Scales with mass.</summary>
         public float Impulse;
 
+        /// <summary>How fast the two surfaces were closing, along the contact normal (m/s). A scrape is low.</summary>
+        public float ClosingSpeed;
+
         public Collider Other;
+
+        /// <summary>The other object's Rigidbody, or null for static scenery.</summary>
+        public Rigidbody OtherBody;
     }
 }

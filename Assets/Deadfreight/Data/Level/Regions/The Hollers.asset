@@ -30,6 +30,7 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 0.3
     groundLayer: {fileID: 8574412962073106934, guid: 9cfbfd434aaa5394b9eb54228e903de9, type: 2}
+    cover: {fileID: 11400000, guid: 8b9d127f21924227ad2788ee4e313dff, type: 2}
   - name: Laurel thicket
     previewColor: {r: 0.24313726, g: 0.3529412, b: 0.20784314, a: 1}
     minHeight: 0
@@ -37,6 +38,7 @@ MonoBehaviour:
     minSlope: 0.3
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 9a4ba761abd327349917411ddfb17ff8, type: 2}
+    cover: {fileID: 11400000, guid: aa6cba122429460f9cde9fbdcbe06ece, type: 2}
   - name: Hollow
     previewColor: {r: 0.18431373, g: 0.2901961, b: 0.22745098, a: 1}
     minHeight: 0
@@ -44,6 +46,7 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: f592b4b66d569fd4aa233f3ac606e2d9, type: 2}
+    cover: {fileID: 11400000, guid: eeb98860d8cc48508062caaf4200e954, type: 2}
   - name: Hardwood slope
     previewColor: {r: 0.41568628, g: 0.47843137, b: 0.2509804, a: 1}
     minHeight: 0
@@ -51,4 +54,57 @@ MonoBehaviour:
     minSlope: 0
     maxSlope: 1
     groundLayer: {fileID: 8574412962073106934, guid: 6f7e98351d7af474ab6ae0f0f5201915, type: 2}
+    cover: {fileID: 11400000, guid: 8294012a0efa43c28e82d915acca6942, type: 2}
+  outcrops:
+    pieces:
+    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+      weight: 1
+      scale: {x: 2, y: 4}
+    spacing: 30
+    chance: 0.6
+    clusterSize: {x: 2, y: 5}
+    clusterRadius: 5
+    followerScale: 0.5
+    sink: 0.35
+    alignToGround: 0.7
+  outcropSlopeStart: 0.45
+  outcropSlopeFull: 0.8
+  shoreStones:
+    pieces:
+    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+      weight: 1
+      scale: {x: 0.4, y: 1}
+    spacing: 12
+    chance: 0.35
+    clusterSize: {x: 2, y: 5}
+    clusterRadius: 3
+    followerScale: 0.5
+    sink: 0.2
+    alignToGround: 0.7
+  shoreRise: 1.5
+  shoreDepth: 0.3
   dayNight: {fileID: 11400000, guid: 88cddf7313c174843b2b4280dd01d815, type: 2}

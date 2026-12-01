@@ -13,6 +13,7 @@ namespace Deadfreight.Level
     ///   Land        how high and hilly the ground is, and the region's big shape (its Landform)
     ///   Water       how much of the level is under water, and how deep
     ///   Zones       the kinds of ground inside the level, where each goes, and how each looks
+    ///   Rocks       rocks that go by the land's shape rather than by zone: outcrops, shore stones
     ///   Atmosphere  the day-night look: light, sky, ambient and fog
     ///
     /// Used by both LevelGenerator (land, zones) and LevelBuilder (looks, atmosphere).
@@ -56,6 +57,20 @@ namespace Deadfreight.Level
             new ZoneDefinition { name = "High ground", previewColor = new Color(0.62f, 0.60f, 0.42f) },
         };
 
+        [Header("Rocks by shape")]
+        [Tooltip("Rock breaking through steep ground, in any zone.")]
+        public RockScatter outcrops = new() { spacing = 30f, chance = 0.6f, clusterSize = new Vector2Int(2, 5), sink = 0.35f };
+        [Range(0f, 2f), Tooltip("Slope (rise over run) where outcrops start...")]
+        public float outcropSlopeStart = 0.45f;
+        [Range(0f, 2f), Tooltip("...and where they're at full chance.")]
+        public float outcropSlopeFull = 0.8f;
+        [Tooltip("Stones along the water's edge, from the shallows up the bank. Ignored with no water.")]
+        public RockScatter shoreStones = new() { spacing = 12f, chance = 0.35f, clusterSize = new Vector2Int(2, 5), clusterRadius = 3f };
+        [Unit("m"), Tooltip("Shore stones lie on ground up to this far above the water line...")]
+        public float shoreRise = 1.5f;
+        [Unit("m"), Tooltip("...and out into water up to this deep.")]
+        public float shoreDepth = 0.3f;
+
         [Header("Atmosphere")]
         [Tooltip("The day-night look for this region, handed to the scene's DayNightCycle when the level is built. Empty = leave the scene's as it is.")]
         public DayNightProfile dayNight;
@@ -64,6 +79,9 @@ namespace Deadfreight.Level
         void OnValidate()
         {
             relief = Mathf.Max(1f, relief);
+            outcropSlopeFull = Mathf.Max(outcropSlopeStart + 0.01f, outcropSlopeFull);
+            shoreRise = Mathf.Max(0f, shoreRise);
+            shoreDepth = Mathf.Max(0f, shoreDepth);
             foreach (var zone in zones) zone.Validate();
         }
     }

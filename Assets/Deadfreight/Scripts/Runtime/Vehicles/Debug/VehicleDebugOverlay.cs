@@ -167,7 +167,11 @@ namespace Deadfreight.Vehicles
 
             Section("Last impact");
             if (s.HasImpact)
-                Line($"{s.ImpactSpeed:0.0} m/s   {s.ImpactImpulse:0} N·s   with {s.ImpactWith}   {s.ServerTime - s.ImpactTime:0.0}s ago");
+            {
+                string mass = s.ImpactOtherMass > 0f ? $"{s.ImpactOtherMass:0} kg" : "static/kinematic";
+                Line($"{s.ImpactSpeed:0.0} m/s   closing {s.ImpactClosing:0.0} m/s   {s.ImpactImpulse:0} N·s   "
+                   + $"with {s.ImpactWith} ({mass})   {s.ServerTime - s.ImpactTime:0.0}s ago");
+            }
             else
                 Line("none yet");
 
@@ -200,7 +204,7 @@ namespace Deadfreight.Vehicles
             if (damage == null || damage.Health == null) { Line("<color=#ff6060>no VehicleDamage</color>"); return; }
 
             Line($"Health {damage.Health.Current:0}/{damage.Health.Max:0}   {Flag("WRECKED", damage.IsWrecked)}   "
-               + $"Dents {damage.Dents.Count}");
+               + $"Dents {damage.Dents.Count}   Holes {damage.Holes.Count}");
             Line($"Front {Zone(damage, VehicleZone.Front)}   Rear {Zone(damage, VehicleZone.Rear)}   "
                + $"Left {Zone(damage, VehicleZone.Left)}   Right {Zone(damage, VehicleZone.Right)}");
             Line($"Engine power {damage.EnginePower:0.00}   Steer pull {damage.SteerPull,5:0.00}   "

@@ -30,6 +30,8 @@ namespace Deadfreight.Vehicles
         public bool HasImpact;
         public float ImpactSpeed;
         public float ImpactImpulse;
+        public float ImpactClosing;
+        public float ImpactOtherMass;   // 0 = static or kinematic (counts as infinitely heavy)
         public float ImpactTime;
         public FixedString64Bytes ImpactWith;
 
@@ -56,6 +58,8 @@ namespace Deadfreight.Vehicles
             s.SerializeValue(ref HasImpact);
             s.SerializeValue(ref ImpactSpeed);
             s.SerializeValue(ref ImpactImpulse);
+            s.SerializeValue(ref ImpactClosing);
+            s.SerializeValue(ref ImpactOtherMass);
             s.SerializeValue(ref ImpactTime);
             s.SerializeValue(ref ImpactWith);
 

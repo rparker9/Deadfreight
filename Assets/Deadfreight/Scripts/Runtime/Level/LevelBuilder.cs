@@ -10,9 +10,10 @@ namespace Deadfreight.Level
 {
     /// <summary>
     /// Generates a plan from the seed and region, and builds it in the scene: the terrain, painted
-    /// with the region's zones and carved for the roads, the roads, the water surface, a
-    /// placeholder box at each place, and the region's atmosphere handed to the scene's
-    /// DayNightCycle. The player spawn and the vehicle go to the start.
+    /// with the region's zones and carved for the roads, the zones' ground cover (rocks, trees,
+    /// foliage), the roads, the water surface, a placeholder box at each place, and the region's
+    /// atmosphere handed to the scene's DayNightCycle. The player spawn and the vehicle go to the
+    /// start.
     /// </summary>
     public sealed class LevelBuilder : MonoBehaviour
     {
@@ -105,8 +106,11 @@ namespace Deadfreight.Level
             // Create the root object and the terrain in the scene.
             root = new GameObject(RootName);
             root.transform.SetParent(transform, false);
-            CreateTerrain(planToWorld, heights);
+            var terrain = CreateTerrain(planToWorld, heights);
             long terrainMs = Lap();
+
+            var (rocks, trees) = CreateGroundCover(terrain, heights, roads);
+            long coverMs = Lap();
 
             CreateRoads(roads);
             roadsMs += Lap();
@@ -125,7 +129,7 @@ namespace Deadfreight.Level
 
             Debug.Log($"Built level {seed} ({region.name}) in {timer.ElapsedMilliseconds * 0.001f:F2}s: " +
                       $"plan {planMs} ms, heights {heightsMs} ms, roads {roadsMs} ms, terrain {terrainMs} ms, " +
-                      $"rest {restMs} ms.", this);
+                      $"cover {coverMs} ms ({rocks} rocks, {trees} trees), rest {restMs} ms.", this);
         }
 
         public void Clear()
@@ -149,7 +153,7 @@ namespace Deadfreight.Level
         // ---------- Scene Objects ----------
 
         /// <summary>The terrain from the heights, painted with the zones.</summary>
-        void CreateTerrain(PlanToWorld planToWorld, TerrainHeights heights)
+        Terrain CreateTerrain(PlanToWorld planToWorld, TerrainHeights heights)
         {
             var normalized = heights.Normalized(out float bottom, out float span);
 
@@ -166,6 +170,35 @@ namespace Deadfreight.Level
 
             var terrain = go.GetComponent<Terrain>();
             if (buildSettings.terrainMaterial != null) terrain.materialTemplate = buildSettings.terrainMaterial;
+
+            terrain.treeDistance = buildSettings.treeDistance;
+            terrain.treeBillboardDistance = buildSettings.treeBillboardDistance;
+            terrain.detailObjectDistance = buildSettings.detailDistance;
+            terrain.detailObjectDensity = buildSettings.detailDensity;
+            return terrain;
+        }
+
+        /// <summary>
+        /// Each zone's GroundCover on the finished (carved) ground, plus the region's outcrops and
+        /// shore stones: rocks first as scene objects, then trees and foliage on the terrain, keeping
+        /// clear of the rocks. Seeded from the level's seed, so every machine builds the same.
+        /// </summary>
+        (int rocks, int trees) CreateGroundCover(Terrain terrain, TerrainHeights heights, List<RoadShape> roads)
+        {
+            var parent = new GameObject("Ground Cover").transform;
+            parent.SetParent(root.transform, false);
+
+            bool anyCover = !region.outcrops.IsEmpty || !region.shoreStones.IsEmpty;
+            foreach (var zone in region.zones) anyCover |= zone.cover != null;
+            if (!anyCover)
+                Debug.LogWarning($"Region '{region.name}' has no Ground Cover on any zone and no outcrops or shore stones: " +
+                                 "the level will be bare.", region);
+
+            var survey = new CoverSurvey(Plan, heights, roads, buildSettings);
+            var rocks = RockPlacing.Place(parent, survey, region, buildSettings, seed);
+            int trees = TreePlanting.Plant(terrain.terrainData, survey, region, buildSettings, rocks, seed);
+            FoliagePaint.Apply(terrain.terrainData, survey, region, buildSettings, rocks, seed);
+            return (rocks.Count, trees);
         }
 
         /// <summary>
@@ -290,12 +323,13 @@ namespace Deadfreight.Level
 
             foreach (var place in Plan.Places)
             {
-                var (size, color) = place.Kind switch
+                var size = PlaceMarkerSize(place.Kind);
+                var color = place.Kind switch
                 {
-                    PlaceKind.Start => (new Vector3(6f, 4f, 10f), new Color(0.3f, 0.8f, 0.3f)),
-                    PlaceKind.Site => (new Vector3(24f, 12f, 24f), new Color(0.8f, 0.2f, 0.2f)),
-                    PlaceKind.Hamlet => (new Vector3(14f, 7f, 14f), new Color(0.6f, 0.45f, 0.9f)),
-                    _ => (new Vector3(8f, 5f, 10f), new Color(0.75f, 0.72f, 0.65f)),
+                    PlaceKind.Start => new Color(0.3f, 0.8f, 0.3f),
+                    PlaceKind.Site => new Color(0.8f, 0.2f, 0.2f),
+                    PlaceKind.Hamlet => new Color(0.6f, 0.45f, 0.9f),
+                    _ => new Color(0.75f, 0.72f, 0.65f),
                 };
 
                 var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -306,6 +340,15 @@ namespace Deadfreight.Level
                 box.GetComponent<MeshRenderer>().sharedMaterial = PlainMaterial("Place Marker", color);
             }
         }
+
+        /// <summary>A place's stand-in box size (m). Ground cover keeps clear of it too (CoverSurvey).</summary>
+        internal static Vector3 PlaceMarkerSize(PlaceKind kind) => kind switch
+        {
+            PlaceKind.Start => new Vector3(6f, 4f, 10f),
+            PlaceKind.Site => new Vector3(24f, 12f, 24f),
+            PlaceKind.Hamlet => new Vector3(14f, 7f, 14f),
+            _ => new Vector3(8f, 5f, 10f),
+        };
 
         /// <summary>
         /// The player spawn goes on the main road at the start place, just above the surface, facing

@@ -168,7 +168,9 @@ namespace Deadfreight.Vehicles
                 Normal = contact.normal,
                 Speed = speed,
                 Impulse = collision.impulse.magnitude,
-                Other = collision.collider
+                ClosingSpeed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal)),
+                Other = collision.collider,
+                OtherBody = collision.rigidbody
             };
 
             RecordImpactForDebug(impact);
