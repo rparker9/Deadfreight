@@ -92,6 +92,7 @@ GameObject:
   - component: {fileID: 7886827492958305645}
   - component: {fileID: 6099964804004369006}
   - component: {fileID: 6914431616087682025}
+  - component: {fileID: 3831143557451726574}
   m_Layer: 3
   m_Name: Player
   m_TagString: Player
@@ -309,7 +310,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 754087115129105432}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6fcb16d75e866654e902c94fe217046f, type: 3}
   m_Name: 
@@ -581,6 +582,26 @@ MonoBehaviour:
   sprintVolume: 1
   landVolume: 1
   minAirTime: 0.25
+--- !u!114 &3831143557451726574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66214faa9eb9e484c93f25fe506e941f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.TrueFirstPersonView
+  ShowTopMostFoldoutHeaderGroup: 1
+  cameraController: {fileID: 7672420752586634341}
+  head: {fileID: 1178269319564896591}
+  eyeOffset: {x: 0, y: 0.08, z: 0.1}
+  horizontalFollow: 1
+  verticalFollow: 1
+  smoothing: 0.1
+  nearClip: 0.05
 --- !u!1 &982602368990363581
 GameObject:
   m_ObjectHideFlags: 0

@@ -71,8 +71,11 @@ namespace Deadfreight.Player
             }
         }
 
-        /// <summary>The muzzle point this machine shows shots from (null until a gun model has spawned).</summary>
-        private Transform MuzzleTransform => _weapon.IsOwner ? _viewMuzzle : _bodyMuzzle;
+        /// <summary>
+        /// The muzzle point this machine shows shots from (null until a gun model has spawned).
+        /// Yours is the first-person gun's, or your body's gun in true first person (no first-person gun).
+        /// </summary>
+        private Transform MuzzleTransform => _weapon.IsOwner && _viewMuzzle != null ? _viewMuzzle : _bodyMuzzle;
 
         // ============================================================
         // EFFECTS

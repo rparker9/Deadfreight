@@ -94,6 +94,9 @@ namespace Deadfreight.Player
         public float WorldYaw => yawPivot != null ? yawPivot.eulerAngles.y : _yaw;
         public Camera Camera => playerCamera;
 
+        /// <summary>Third person, or still blending between views (TrueFirstPersonView leaves the camera alone then).</summary>
+        public bool IsThirdPersonView => _thirdPerson || _blendProgress < 1f;
+
         // ============================================================
         // LIFECYCLE
         // ============================================================

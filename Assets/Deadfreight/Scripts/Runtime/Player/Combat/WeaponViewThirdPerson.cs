@@ -105,8 +105,9 @@ namespace Deadfreight.Player
         {
             SetWeights(0f);
 
-            // Your own body is hidden (first person), so this view is only for other players.
-            if (IsOwner)
+            // Your own body is hidden (first person), so this view is only for other players,
+            // unless true first person (prototype) shows your body.
+            if (IsOwner && !TrueFirstPersonView.IsOn(this))
             {
                 enabled = false;
                 return;
@@ -214,8 +215,9 @@ namespace Deadfreight.Player
         {
             if (spineBones == null || spineBones.Length == 0 || _weight <= 0f) return;
 
-            // Smooth toward the synced aim, the same way PlayerHeadLook does.
-            float t = aimSmoothSpeed > 0f ? 1f - Mathf.Exp(-aimSmoothSpeed * dt) : 1f;
+            // Smooth toward the synced aim, the same way PlayerHeadLook does. Not for your own body: its aim is
+            // local and exact, and any lag would show as the gun trailing your view.
+            float t = aimSmoothSpeed > 0f && !IsOwner ? 1f - Mathf.Exp(-aimSmoothSpeed * dt) : 1f;
             _pitch = Mathf.Lerp(_pitch, _state.AimPitch.Value, t);
             _yaw += Mathf.DeltaAngle(_yaw, _state.AimYaw.Value) * t;
 

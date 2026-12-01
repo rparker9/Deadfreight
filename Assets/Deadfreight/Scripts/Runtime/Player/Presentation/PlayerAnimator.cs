@@ -223,11 +223,11 @@ namespace Deadfreight.Player
             ApplyBodyRotation(instant);
         }
 
-        /// <summary>Our own player: only visible (sitting) in a third-person seat.</summary>
+        /// <summary>Our own player: visible in true first person (prototype), otherwise only in a third-person seat.</summary>
         private void UpdateOwnerVisibility()
         {
             VehicleSeat seat = _seating != null ? _seating.CurrentSeat : null;
-            bool show = seat != null && seat.ThirdPerson;
+            bool show = TrueFirstPersonView.IsOn(this) || (seat != null && seat.ThirdPerson);
 
             if (show != _ownerBodyVisible)
                 SetBodyVisible(show);

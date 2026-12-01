@@ -86,7 +86,7 @@ namespace Deadfreight.Player
         public override void OnNetworkSpawn()
         {
             enabled = false;   // until everything below checks out
-            if (!IsOwner) return;
+            if (!IsOwner || TrueFirstPersonView.IsOn(this)) return;   // true first person (prototype): no arms
 
             _camera = cameraController != null ? cameraController.Camera : null;
             if (!CanShow()) return;
