@@ -4070,8 +4070,8 @@ MonoBehaviour:
   skyLight: {fileID: 963356746}
   skybox: {fileID: 2100000, guid: a8aea4c82e67cbf408cc6cf969529d13, type: 2}
   nightVolume: {fileID: 1127940389}
-  startHour: 10
-  dayLength: 20
+  startHour: 6
+  dayLength: 5
   paused: 0
   sunrise: 90
   pathTilt: 30

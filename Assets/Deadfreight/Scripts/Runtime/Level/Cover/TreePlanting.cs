@@ -93,13 +93,16 @@ namespace Deadfreight.Level
             var index = new Dictionary<GameObject, int>();
             var list = new List<TreePrototype>();
             var noCollider = new List<string>();
+            var childCollider = new List<string>();
             foreach (var zone in region.zones)
             {
                 if (zone.cover == null) continue;
                 foreach (var tree in zone.cover.trees)
                 {
                     if (tree == null || tree.prefab == null || index.ContainsKey(tree.prefab)) continue;
-                    if (tree.prefab.GetComponentInChildren<Collider>() == null) noCollider.Add(tree.prefab.name);
+                    // Terrain trees only collide with a collider on the prefab's ROOT; children are ignored.
+                    if (tree.prefab.GetComponent<Collider>() == null)
+                        (tree.prefab.GetComponentInChildren<Collider>() != null ? childCollider : noCollider).Add(tree.prefab.name);
                     index[tree.prefab] = list.Count;
                     list.Add(new TreePrototype { prefab = tree.prefab });
                 }
@@ -107,6 +110,9 @@ namespace Deadfreight.Level
             if (noCollider.Count > 0)
                 Debug.LogWarning($"{noCollider.Count} tree prefab(s) in '{region.name}' have no collider, so players and the vehicle " +
                                  $"pass through them: {string.Join(", ", noCollider)}.", region);
+            if (childCollider.Count > 0)
+                Debug.LogWarning($"{childCollider.Count} tree prefab(s) in '{region.name}' have their collider on a child object. Terrain " +
+                                 $"trees only use a collider on the prefab's root, so these don't collide: {string.Join(", ", childCollider)}.", region);
             prototypes = list.ToArray();
             return index;
         }

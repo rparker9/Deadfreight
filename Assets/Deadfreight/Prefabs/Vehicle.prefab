@@ -534,13 +534,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1160528568559612227}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.925, y: 0.8, z: 2.725}
+  m_LocalRotation: {x: -0.08715578, y: 0, z: 0, w: 0.9961947}
+  m_LocalPosition: {x: 0.925, y: 0.92, z: 2.725}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5686508989458875294}
-  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -10, y: 0, z: 0}
 --- !u!108 &6404603682553508203
 Light:
   m_ObjectHideFlags: 0
@@ -552,8 +552,8 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
-  m_Intensity: 100
-  m_Range: 50
+  m_Intensity: 200
+  m_Range: 150
   m_SpotAngle: 110
   m_InnerSpotAngle: 90
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -1662,6 +1662,7 @@ MonoBehaviour:
     m_Bits: 769
   damageStartSpeed: 3
   damagePerSpeed: 6
+  fullDamageMass: 400
   crashWindow: 0.2
   dentStartSpeed: 2
   dentFullSpeed: 14
@@ -1669,6 +1670,11 @@ MonoBehaviour:
   dentRadius: {x: 0.3, y: 0.8}
   maxDents: 24
   mergeRadius: 0.5
+  maxHoles: 32
+  holeSize: 0.12
+  holeReferenceDamage: 30
+  holeSizeLimits: {x: 0.05, y: 0.25}
+  holeSurfaceTolerance: 0.05
 --- !u!114 &1514210566166321082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1989,13 +1995,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4839270128622189191}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.925, y: 0.8, z: 2.725}
+  m_LocalRotation: {x: -0.08715578, y: 0, z: 0, w: 0.9961947}
+  m_LocalPosition: {x: -0.925, y: 0.92, z: 2.725}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5686508989458875294}
-  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -10, y: 0, z: 0}
 --- !u!108 &9150974617943321780
 Light:
   m_ObjectHideFlags: 0
@@ -2007,8 +2013,8 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.9764706, b: 0.8901961, a: 1}
-  m_Intensity: 100
-  m_Range: 50
+  m_Intensity: 200
+  m_Range: 150
   m_SpotAngle: 110
   m_InnerSpotAngle: 90
   m_CookieSize2D: {x: 0.5, y: 0.5}

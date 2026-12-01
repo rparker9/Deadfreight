@@ -198,6 +198,15 @@ namespace Deadfreight.Level
             var rocks = RockPlacing.Place(parent, survey, region, buildSettings, seed);
             int trees = TreePlanting.Plant(terrain.terrainData, survey, region, buildSettings, rocks, seed);
             FoliagePaint.Apply(terrain.terrainData, survey, region, buildSettings, rocks, seed);
+
+            // The terrain collider was made before the trees were planted. Toggling it rebuilds it with
+            // the trees' colliders (it doesn't reliably pick up trees set afterwards on its own).
+            var collider = terrain.GetComponent<TerrainCollider>();
+            if (collider != null)
+            {
+                collider.enabled = false;
+                collider.enabled = true;
+            }
             return (rocks.Count, trees);
         }
 

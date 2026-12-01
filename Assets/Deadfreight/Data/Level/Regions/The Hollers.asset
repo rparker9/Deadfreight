@@ -57,19 +57,19 @@ MonoBehaviour:
     cover: {fileID: 11400000, guid: 8294012a0efa43c28e82d915acca6942, type: 2}
   outcrops:
     pieces:
-    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+    - prefab: {fileID: 1338112815231494974, guid: 4b0dec8146a1f8145a39a0fd7a8e411e, type: 3}
       weight: 1
       scale: {x: 2, y: 4}
-    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+    - prefab: {fileID: 6709046222827214365, guid: a39cb70c04be2fb43897e2c02d572d38, type: 3}
       weight: 1
       scale: {x: 2, y: 4}
-    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+    - prefab: {fileID: 5067450568258379068, guid: b4042e1a862de0140b8e7b65c4dba6cb, type: 3}
       weight: 1
       scale: {x: 2, y: 4}
-    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+    - prefab: {fileID: 3197712448020964488, guid: 21e0cf3ea841d05409ff37f1ffe8d97d, type: 3}
       weight: 1
       scale: {x: 2, y: 4}
-    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+    - prefab: {fileID: 551057504272230623, guid: 528acd740977e084c8f65b4297fc73b4, type: 3}
       weight: 1
       scale: {x: 2, y: 4}
     spacing: 30
@@ -83,19 +83,19 @@ MonoBehaviour:
   outcropSlopeFull: 0.8
   shoreStones:
     pieces:
-    - prefab: {fileID: 919132149155446097, guid: 44361fae418fae44294f6c109223e7cc, type: 3}
+    - prefab: {fileID: 1338112815231494974, guid: 4b0dec8146a1f8145a39a0fd7a8e411e, type: 3}
       weight: 1
       scale: {x: 0.4, y: 1}
-    - prefab: {fileID: 919132149155446097, guid: 29b33953577f01245b52241fbc9f2d16, type: 3}
+    - prefab: {fileID: 6709046222827214365, guid: a39cb70c04be2fb43897e2c02d572d38, type: 3}
       weight: 1
       scale: {x: 0.4, y: 1}
-    - prefab: {fileID: 919132149155446097, guid: 11f69108426aab449beaaa98dfadc3d7, type: 3}
+    - prefab: {fileID: 5067450568258379068, guid: b4042e1a862de0140b8e7b65c4dba6cb, type: 3}
       weight: 1
       scale: {x: 0.4, y: 1}
-    - prefab: {fileID: 919132149155446097, guid: f4609ab03f2eb03409f79f49a59d9df6, type: 3}
+    - prefab: {fileID: 3197712448020964488, guid: 21e0cf3ea841d05409ff37f1ffe8d97d, type: 3}
       weight: 1
       scale: {x: 0.4, y: 1}
-    - prefab: {fileID: 919132149155446097, guid: b8fa1f87af5d606418489cdaf909d086, type: 3}
+    - prefab: {fileID: 551057504272230623, guid: 528acd740977e084c8f65b4297fc73b4, type: 3}
       weight: 1
       scale: {x: 0.4, y: 1}
     spacing: 12

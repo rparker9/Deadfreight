@@ -13,38 +13,38 @@ MonoBehaviour:
   m_Name: Riverbank
   m_EditorClassIdentifier: 
   trees:
-  - prefab: {fileID: 919132149155446097, guid: d94730f375685a8479b121d8855c081b, type: 3}
+  - prefab: {fileID: 2232372981344305227, guid: 6c403e331f5b87c448a8c2111d5b09f1, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
-  - prefab: {fileID: 919132149155446097, guid: 8fa248000549d604bbd57e92223e8fc8, type: 3}
+  - prefab: {fileID: 3649985753742352127, guid: 2193ed19e80e1214bab795a0e3dee54e, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
-  - prefab: {fileID: 919132149155446097, guid: 31d8cb99c457e5442abc881500da5a70, type: 3}
+  - prefab: {fileID: 8315017008085866832, guid: b2f192957a153b742aa61b692bf7aa29, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
-  - prefab: {fileID: 919132149155446097, guid: 4f12b509d10d6bc4ab9cd9d310646d21, type: 3}
+  - prefab: {fileID: 6484341800157032518, guid: b3f4124671c2e2b42a3f28efce6af40a, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
-  - prefab: {fileID: 919132149155446097, guid: 21a9367805d006240b4d3aaf42c1413a, type: 3}
+  - prefab: {fileID: 6588527253929506316, guid: 5df9a661fad5bb143a7590ebb6ff7dee, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
-  - prefab: {fileID: 919132149155446097, guid: 99f1c8e51a4bd804bb237990233ef7bd, type: 3}
+  - prefab: {fileID: 823589166285983481, guid: 3291db24c54dc9447811d4fdc9da2c89, type: 3}
     weight: 1
     scale: {x: 2, y: 3}
   treeSpacing: 18
   treeFill: 0.35
   foliage:
-  - prototype: {fileID: 919132149155446097, guid: 38dbeadb5b1f0d94d9de1d4e93c56740, type: 3}
+  - prototype: {fileID: 1143800418826141582, guid: cb2f50b1984e2e6468e588bf2f2c3165, type: 3}
     amount: 0.5
     density: 0.8
     scale: {x: 0.9, y: 2.6}
     alignToGround: 0.4
-  - prototype: {fileID: 919132149155446097, guid: 2d040823ff5630a47a21e58c26119e6c, type: 3}
+  - prototype: {fileID: 5774886486090818321, guid: 56b0b4a77c2bb624287cebb7751784ea, type: 3}
     amount: 0.4
     density: 0.8
     scale: {x: 0.9, y: 2.6}
     alignToGround: 0.4
-  - prototype: {fileID: 919132149155446097, guid: fcb85b999afb73d4496aa026bc53a691, type: 3}
+  - prototype: {fileID: 1909215707311601669, guid: 7ab2897076b88124e990b6c8a528993f, type: 3}
     amount: 0.25
     density: 0.6
     scale: {x: 0.8, y: 2.6}
