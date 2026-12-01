@@ -1544,8 +1544,8 @@ MonoBehaviour:
   maxForce: 6200
   power: 70000
   reverseForce: 3100
-  maxForwardSpeed: 18
-  maxReverseSpeed: 8
+  maxForwardSpeed: 30
+  maxReverseSpeed: 10
 --- !u!114 &1679213736212943939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1575,8 +1575,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VehicleSteering
   axle: {fileID: 5076293386212617008}
-  maxSteerAngle: 32
-  steerSpeed: 150
+  maxSteerAngle: 15
+  steerSpeed: 360
   steerAtHighSpeed: 0.35
   highSpeed: 15
 --- !u!114 &4534104129618912850

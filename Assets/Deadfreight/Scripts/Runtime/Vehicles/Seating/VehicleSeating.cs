@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 using Deadfreight.Interaction;
 
 namespace Deadfreight.Vehicles
@@ -15,7 +16,7 @@ namespace Deadfreight.Vehicles
     /// While a driver is seated, this is the vehicle's control source: it hands the
     /// vehicle the driver's latest input. No driver = the vehicle parks.
     /// </summary>
-    public sealed class VehicleSeating : NetworkBehaviour, IVehicleControlSource
+    public sealed class VehicleSeating : NetBehaviour, IVehicleControlSource
     {
         [SerializeField] private VehicleSeat[] seats;
 
@@ -71,14 +72,15 @@ namespace Deadfreight.Vehicles
         /// <summary>SERVER: put someone in a specific seat (from its VehicleDoor), if it's free and they aren't seated.</summary>
         public void ServerEnter(IInteractor interactor, ulong clientId, int seat)
         {
-            if (!IsServer || !IsFree(seat) || seats[seat] == null) return;
+            if (!RequireServer()) return;
+            if (!IsFree(seat) || seats[seat] == null) return;
 
             var occupant = interactor.NetworkObject.GetComponent<ISeatOccupant>();
             if (occupant == null || occupant.IsSeated) return;
 
             interactor.ServerDrop(); // hands must be free to ride
             Occupants[seat] = clientId;
-            occupant.SetSeatServer(NetworkObject, seat);
+            occupant.ServerSetSeat(NetworkObject, seat);
 
             if (seats[seat].Role == VehicleSeat.SeatRole.Driver)
                 TakeControls();
@@ -86,7 +88,8 @@ namespace Deadfreight.Vehicles
 
         public void ServerExit(ISeatOccupant occupant)
         {
-            if (!IsServer || occupant == null) return;
+            if (!RequireServer()) return;
+            if (occupant == null) return;
 
             int seat = occupant.CurrentSeatIndex;
             if (seat >= 0 && seat < seats.Length && Occupants[seat] == occupant.OwnerClientId)
@@ -96,20 +99,22 @@ namespace Deadfreight.Vehicles
                     ReleaseControls();
             }
 
-            occupant.ClearSeatServer();
+            occupant.ServerClearSeat();
         }
 
         /// <summary>Driver input from the driver's machine (the Player's PlayerSeating). Ignored unless that client is in a driver seat.</summary>
         public void ServerDriverInput(ulong clientId, float throttle, float steer, bool brake, float handbrake)
         {
-            if (!IsServer || !IsDriver(clientId)) return;
+            if (!RequireServer()) return;
+            if (!IsDriver(clientId)) return;
             _driverControls = new VehicleControls(throttle, steer, brake ? 1f : 0f, handbrake);
         }
 
         /// <summary>Headlight toggle from the driver's machine. Ignored unless that client is in a driver seat.</summary>
         public void ServerToggleHeadlights(ulong clientId)
         {
-            if (!IsServer || !IsDriver(clientId)) return;
+            if (!RequireServer()) return;
+            if (!IsDriver(clientId)) return;
 
             var lights = _vehicle.GetModule<VehicleLights>();
             if (lights == null)

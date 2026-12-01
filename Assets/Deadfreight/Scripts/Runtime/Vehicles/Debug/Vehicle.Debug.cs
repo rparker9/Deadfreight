@@ -34,7 +34,7 @@ namespace Deadfreight.Vehicles
         public void SetDebugSubscribed(bool subscribed)
         {
             if (!IsSpawned || IsServer) return; // the host reads BuildDebugSnapshot() directly
-            SetDebugSubscribedRpc(subscribed);
+            SetDebugSubscribedServerRpc(subscribed);
         }
 
         /// <summary>Server: current state of everything the overlay shows.</summary>
@@ -110,7 +110,7 @@ namespace Deadfreight.Vehicles
             _debugSubscribers.RemoveAll(id => !NetworkManager.ConnectedClients.ContainsKey(id));
             if (_debugSubscribers.Count == 0) return;
 
-            DebugSnapshotRpc(BuildDebugSnapshot(), RpcTarget.Group(_debugSubscribers, RpcTargetUse.Temp));
+            DebugSnapshotTargetRpc(BuildDebugSnapshot(), RpcTarget.Group(_debugSubscribers, RpcTargetUse.Temp));
         }
 
         // Fixed strings throw if a name is too long, so trim first.
@@ -125,7 +125,7 @@ namespace Deadfreight.Vehicles
         // ============================================================
 
         [Rpc(SendTo.Server)]
-        private void SetDebugSubscribedRpc(bool subscribed, RpcParams rpcParams = default)
+        private void SetDebugSubscribedServerRpc(bool subscribed, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             _debugSubscribers.Remove(sender);
@@ -133,7 +133,7 @@ namespace Deadfreight.Vehicles
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void DebugSnapshotRpc(VehicleDebugSnapshot snapshot, RpcParams rpcParams)
+        private void DebugSnapshotTargetRpc(VehicleDebugSnapshot snapshot, RpcParams rpcParams)
         {
             LastDebugSnapshot = snapshot;
             LastDebugReceiveTime = Time.unscaledTime;

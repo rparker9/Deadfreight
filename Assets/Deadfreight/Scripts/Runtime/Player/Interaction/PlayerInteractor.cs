@@ -17,7 +17,7 @@ namespace Deadfreight.Player
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerState))]
-    public sealed class PlayerInteractor : NetworkBehaviour, IInteractor
+    public sealed class PlayerInteractor : NetBehaviour, IInteractor
     {
         [Header("Reach")]
         [Tooltip("Extra range the server allows on top of each Interactable's Interact Range: the server sees " +
@@ -305,16 +305,16 @@ namespace Deadfreight.Player
         [Rpc(SendTo.Server)]
         private void ThrowServerRpc()
         {
-            if (!TryGetHeldServer(out Pickup held)) return;
+            if (!ServerTryGetHeld(out Pickup held)) return;
 
             held.ServerThrow(OwnerClientId, _state.AimDirection.normalized * throwImpulse);
-            _state.ClearHeldObjectServer();
+            _state.ServerClearHeldObject();
         }
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
         private void UpdateCarryTargetServerRpc(Vector3 target)
         {
-            if (TryGetHeldServer(out Pickup held))
+            if (ServerTryGetHeld(out Pickup held))
                 held.ServerUpdateTarget(OwnerClientId, target, _state.AimYaw.Value);
         }
 
@@ -325,28 +325,29 @@ namespace Deadfreight.Player
         /// <summary>Called by Pickup when this player uses it.</summary>
         public void ServerPickUp(Pickup pickup)
         {
-            if (!IsServer || pickup == null) return;
+            if (!RequireServer()) return;
+            if (pickup == null) return;
             if (_state.HeldObject.Value.TryGet(out _)) return; // hands full
 
             Vector3 target = ServerEyePosition() + _state.AimDirection.normalized * carryDistance;
 
             if (pickup.ServerTryHold(OwnerClientId, target, _state.AimYaw.Value))
-                _state.SetHeldObjectServer(pickup.NetworkObject);
+                _state.ServerSetHeldObject(pickup.NetworkObject);
         }
 
         /// <summary>Let go of whatever this player holds (e.g. when getting into a seat).</summary>
         public void ServerDrop()
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
 
-            if (TryGetHeldServer(out Pickup held))
+            if (ServerTryGetHeld(out Pickup held))
                 held.ServerRelease();
 
-            _state.ClearHeldObjectServer();
+            _state.ServerClearHeldObject();
         }
 
         /// <summary>The held Pickup, if we still hold it. Clears stale state otherwise.</summary>
-        private bool TryGetHeldServer(out Pickup held)
+        private bool ServerTryGetHeld(out Pickup held)
         {
             held = null;
             if (!_state.HeldObject.Value.TryGet(out NetworkObject obj) || obj == null) return false;
@@ -354,7 +355,7 @@ namespace Deadfreight.Player
             held = obj.GetComponent<Pickup>();
             if (held != null && held.HolderClientId.Value == OwnerClientId) return true;
 
-            _state.ClearHeldObjectServer(); // the object was released some other way
+            _state.ServerClearHeldObject(); // the object was released some other way
             held = null;
             return false;
         }

@@ -29,7 +29,7 @@ namespace Deadfreight.Vehicles
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Vehicle))]
     [RequireComponent(typeof(Health))]
-    public sealed class VehicleDamage : NetworkBehaviour
+    public sealed class VehicleDamage : NetBehaviour
     {
         [Header("Zones")]
         [Tooltip("Middle of the body (root-local, m). Hits are sorted into zones by where they land around it. " +
@@ -219,13 +219,13 @@ namespace Deadfreight.Vehicles
         /// <param name="dentStrength">0 = no dent, 1 = the biggest dent.</param>
         public void ServerHit(in DamageInfo damage, float dentStrength)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
 
             if (dentStrength > 0f)
                 ServerAddDent(damage.Point, damage.Direction, Mathf.Clamp01(dentStrength));
 
             if (damage.Amount > 0f)
-                _health.ApplyDamage(damage);   // raises Damaged -> OnDamaged -> zone wear
+                _health.ServerApplyDamage(damage);   // raises Damaged -> OnDamaged -> zone wear
         }
 
         // ============================================================

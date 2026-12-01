@@ -21,7 +21,7 @@ namespace Deadfreight.Vehicles
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
-    public sealed partial class Vehicle : NetworkBehaviour
+    public sealed partial class Vehicle : NetBehaviour
     {
         [Header("Body")]
         [Tooltip("Center of mass relative to the vehicle root in meters. Lower = harder to tip.")]
@@ -175,12 +175,12 @@ namespace Deadfreight.Vehicles
 
             RecordImpactForDebug(impact);
             Impacted?.Invoke(impact);
-            ImpactSeenRpc(impact.Point, impact.Speed);
+            ImpactSeenClientsRpc(impact.Point, impact.Speed);
         }
 
         /// <summary>Everyone hears and sees the hit. Unreliable: a lost one is just a missed sound.</summary>
         [Rpc(SendTo.Everyone, Delivery = RpcDelivery.Unreliable)]
-        private void ImpactSeenRpc(Vector3 point, float speed) => ImpactSeen?.Invoke(point, speed);
+        private void ImpactSeenClientsRpc(Vector3 point, float speed) => ImpactSeen?.Invoke(point, speed);
 
         // ============================================================
         // SERVER API
@@ -191,7 +191,7 @@ namespace Deadfreight.Vehicles
         /// </summary>
         public void ServerSetControlSource(IVehicleControlSource source)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             _controlSource = source;
         }
 
@@ -200,7 +200,8 @@ namespace Deadfreight.Vehicles
         /// </summary>
         public void ServerClearControlSource(IVehicleControlSource source)
         {
-            if (!IsServer || _controlSource != source) return;
+            if (!RequireServer()) return;
+            if (_controlSource != source) return;
             _controlSource = null;
         }
 
@@ -209,7 +210,7 @@ namespace Deadfreight.Vehicles
         /// </summary>
         public void ServerApplyForce(Vector3 force, Vector3 worldPoint)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             _rb.AddForceAtPosition(force, worldPoint);
         }
 

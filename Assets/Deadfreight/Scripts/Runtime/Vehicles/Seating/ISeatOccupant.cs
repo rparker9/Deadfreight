@@ -19,9 +19,9 @@ namespace Deadfreight.Vehicles
         bool TryGetVehicle(out NetworkObject vehicle);
 
         /// <summary>SERVER: record that the occupant now sits in this vehicle's seat.</summary>
-        void SetSeatServer(NetworkObject vehicle, int seatIndex);
+        void ServerSetSeat(NetworkObject vehicle, int seatIndex);
 
         /// <summary>SERVER: record that the occupant is no longer seated.</summary>
-        void ClearSeatServer();
+        void ServerClearSeat();
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 
 namespace Deadfreight.Combat
 {
@@ -18,7 +19,7 @@ namespace Deadfreight.Combat
     /// the same on every machine for the same prefab, so an index is safe to send in an RPC.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Health : NetworkBehaviour
+    public sealed class Health : NetBehaviour
     {
         [SerializeField, Min(1f)] private float maxHealth = 100f;
         [Tooltip("Turn off on the Player prefab to disable friendly fire")]
@@ -74,10 +75,11 @@ namespace Deadfreight.Combat
             return hitbox != null;
         }
 
-        /// <summary>Server only; ignored anywhere else.</summary>
-        public void ApplyDamage(in DamageInfo info)
+        /// <summary>SERVER: take damage. Logs an error if called anywhere else.</summary>
+        public void ServerApplyDamage(in DamageInfo info)
         {
-            if (!IsServer || IsDead || info.Amount <= 0f) return;
+            if (!RequireServer()) return;
+            if (IsDead || info.Amount <= 0f) return;
             _current.Value = Mathf.Max(0f, _current.Value - info.Amount);
             Damaged?.Invoke(info);
         }

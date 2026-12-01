@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 using Deadfreight.Vehicles;
 
 namespace Deadfreight.Player
@@ -11,7 +12,7 @@ namespace Deadfreight.Player
     /// Remote clients read these to drive animation and head look.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerState : NetworkBehaviour, ISeatOccupant
+    public sealed class PlayerState : NetBehaviour, ISeatOccupant
     {
         private const NetworkVariableReadPermission Everyone = NetworkVariableReadPermission.Everyone;
         private const NetworkVariableWritePermission Owner = NetworkVariableWritePermission.Owner;
@@ -63,28 +64,28 @@ namespace Deadfreight.Player
         }
 
         // ---- Server-only API ----
-        public void SetHeldObjectServer(NetworkObject heldObj)
+        public void ServerSetHeldObject(NetworkObject heldObj)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             HeldObject.Value = heldObj != null ? new NetworkObjectReference(heldObj) : default;
         }
 
-        public void ClearHeldObjectServer()
+        public void ServerClearHeldObject()
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             HeldObject.Value = default;
         }
 
-        public void SetSeatServer(NetworkObject vehicle, int seatIndex)
+        public void ServerSetSeat(NetworkObject vehicle, int seatIndex)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             SeatVehicle.Value = new NetworkObjectReference(vehicle);
             SeatIndex.Value = seatIndex;
         }
 
-        public void ClearSeatServer()
+        public void ServerClearSeat()
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             SeatIndex.Value = -1;
             SeatVehicle.Value = default;
         }

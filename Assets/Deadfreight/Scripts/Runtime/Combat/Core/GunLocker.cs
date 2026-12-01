@@ -109,10 +109,10 @@ namespace Deadfreight.Combat
 
         /// <summary>SERVER: E on the locker (reach already checked): open the menu on that player's machine.</summary>
         protected override void OnServerInteract(IInteractor interactor, ulong clientId) =>
-            OpenRpc(RpcTarget.Single(clientId, RpcTargetUse.Temp));
+            OpenTargetRpc(RpcTarget.Single(clientId, RpcTargetUse.Temp));
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void OpenRpc(RpcParams rpcParams = default) => Opened?.Invoke(this);
+        private void OpenTargetRpc(RpcParams rpcParams = default) => Opened?.Invoke(this);
 
         /// <summary>Close enough to use: within Interact Range of the prompt point, plus some slack. Any machine.</summary>
         public bool InReach(Vector3 position) =>
@@ -128,7 +128,8 @@ namespace Deadfreight.Combat
         /// </summary>
         public void ServerTake(IGunCarrier carrier, int rackIndex)
         {
-            if (!IsServer || !SameCatalog(carrier) || rackIndex < 0 || rackIndex >= _rack.Count) return;
+            if (!RequireServer()) return;
+            if (!SameCatalog(carrier) || rackIndex < 0 || rackIndex >= _rack.Count) return;
 
             GunItem gun = _rack[rackIndex];
             WeaponDefinition weapon = catalog.Get(gun.Weapon);
@@ -142,7 +143,8 @@ namespace Deadfreight.Combat
         /// <summary>SERVER: the carrier puts the gun in this slot into the first empty rack place (none free = refused).</summary>
         public void ServerStore(IGunCarrier carrier, WeaponDefinition.Slot slot)
         {
-            if (!IsServer || !SameCatalog(carrier)) return;
+            if (!RequireServer()) return;
+            if (!SameCatalog(carrier)) return;
 
             GunItem carried = carrier.ServerGetGun(slot);
             if (carried.IsEmpty) return;
@@ -159,7 +161,8 @@ namespace Deadfreight.Combat
         /// <summary>SERVER: the carrier takes as many rounds of this calibre as they can carry.</summary>
         public void ServerTakeAmmo(IGunCarrier carrier, int calibreIndex)
         {
-            if (!IsServer || !SameCatalog(carrier) || calibreIndex < 0 || calibreIndex >= _ammo.Count) return;
+            if (!RequireServer()) return;
+            if (!SameCatalog(carrier) || calibreIndex < 0 || calibreIndex >= _ammo.Count) return;
 
             int added = carrier.ServerAddAmmo(catalog.GetCalibre(calibreIndex), _ammo[calibreIndex]);
             if (added > 0) _ammo[calibreIndex] -= added;

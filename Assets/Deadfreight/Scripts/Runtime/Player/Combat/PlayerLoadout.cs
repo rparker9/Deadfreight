@@ -1,6 +1,7 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 using Deadfreight.Combat;
 
 namespace Deadfreight.Player
@@ -22,7 +23,7 @@ namespace Deadfreight.Player
     /// actions come here as the owner's requests, and the server checks the player is in reach of that locker.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerLoadout : NetworkBehaviour, IGunCarrier
+    public sealed class PlayerLoadout : NetBehaviour, IGunCarrier
     {
         /// <summary>InHand when no gun is in hand.</summary>
         public const int Holstered = -1;
@@ -165,7 +166,8 @@ namespace Deadfreight.Player
         /// <summary>SERVER: put a gun with this many rounds loaded in a slot, or empty the slot with null.</summary>
         public void ServerSetSlot(WeaponDefinition.Slot slot, WeaponDefinition weapon, int loaded)
         {
-            if (!IsServer || catalog == null) return;
+            if (!RequireServer()) return;
+            if (catalog == null) return;
 
             GunItem gun = GunItem.None;
             if (weapon != null)
@@ -201,7 +203,7 @@ namespace Deadfreight.Player
 
         public void ServerSetGun(WeaponDefinition.Slot slot, GunItem gun)
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
             if (slot == WeaponDefinition.Slot.Sidearm) _sidearm.Value = gun;
             else _longGun.Value = gun;
         }
@@ -213,29 +215,29 @@ namespace Deadfreight.Player
         /// <summary>OWNER: take the gun at this rack place (swapping out what's in its slot).</summary>
         public void RequestLockerTake(GunLocker locker, int rackIndex)
         {
-            if (IsOwner && locker != null) LockerTakeRpc(locker, rackIndex);
+            if (IsOwner && locker != null) LockerTakeServerRpc(locker, rackIndex);
         }
 
         /// <summary>OWNER: put the gun in this slot into the locker.</summary>
         public void RequestLockerStore(GunLocker locker, WeaponDefinition.Slot slot)
         {
-            if (IsOwner && locker != null) LockerStoreRpc(locker, (int)slot);
+            if (IsOwner && locker != null) LockerStoreServerRpc(locker, (int)slot);
         }
 
         /// <summary>OWNER: take as much of this calibre (catalog position) as can be carried.</summary>
         public void RequestLockerAmmo(GunLocker locker, int calibreIndex)
         {
-            if (IsOwner && locker != null) LockerAmmoRpc(locker, calibreIndex);
+            if (IsOwner && locker != null) LockerAmmoServerRpc(locker, calibreIndex);
         }
 
         [Rpc(SendTo.Server)]
-        private void LockerTakeRpc(NetworkBehaviourReference lockerRef, int rackIndex, RpcParams rpcParams = default)
+        private void LockerTakeServerRpc(NetworkBehaviourReference lockerRef, int rackIndex, RpcParams rpcParams = default)
         {
             if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker)) locker.ServerTake(this, rackIndex);
         }
 
         [Rpc(SendTo.Server)]
-        private void LockerStoreRpc(NetworkBehaviourReference lockerRef, int slot, RpcParams rpcParams = default)
+        private void LockerStoreServerRpc(NetworkBehaviourReference lockerRef, int slot, RpcParams rpcParams = default)
         {
             if (slot < 0 || slot >= SlotCount) return;
             if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker))
@@ -243,7 +245,7 @@ namespace Deadfreight.Player
         }
 
         [Rpc(SendTo.Server)]
-        private void LockerAmmoRpc(NetworkBehaviourReference lockerRef, int calibreIndex, RpcParams rpcParams = default)
+        private void LockerAmmoServerRpc(NetworkBehaviourReference lockerRef, int calibreIndex, RpcParams rpcParams = default)
         {
             if (ServerUsableLocker(lockerRef, rpcParams, out GunLocker locker)) locker.ServerTakeAmmo(this, calibreIndex);
         }
@@ -283,7 +285,8 @@ namespace Deadfreight.Player
         /// <summary>The calibre's slot in the reserve, or -1 with an error if it isn't in the catalog.</summary>
         private int ServerCalibreIndex(Calibre calibre)
         {
-            if (!IsServer || catalog == null || calibre == null) return -1;
+            if (!RequireServer()) return -1;
+            if (catalog == null || calibre == null) return -1;
 
             int index = catalog.IndexOf(calibre);
             if (index < 0 || index >= _reserve.Count)

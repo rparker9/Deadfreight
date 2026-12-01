@@ -39,7 +39,7 @@ namespace Deadfreight.Vehicles
         /// <summary>Show the prompt only if you could get in: not already seated, and this seat is free.</summary>
         public override bool CanInteractLocal(IInteractor interactor) => CanEnter(interactor);
 
-        public override bool CanInteractServer(IInteractor interactor, ulong clientId) => CanEnter(interactor);
+        public override bool ServerCanInteract(IInteractor interactor, ulong clientId) => CanEnter(interactor);
 
         protected override void OnServerInteract(IInteractor interactor, ulong clientId) =>
             _seating.ServerEnter(interactor, clientId, _index);

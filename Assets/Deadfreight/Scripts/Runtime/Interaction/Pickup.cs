@@ -89,7 +89,7 @@ namespace Deadfreight.Interaction
 
         public override bool CanInteractLocal(IInteractor interactor) => !IsHeld;
 
-        public override bool CanInteractServer(IInteractor interactor, ulong clientId) => !IsHeld;
+        public override bool ServerCanInteract(IInteractor interactor, ulong clientId) => !IsHeld;
 
         protected override void OnServerInteract(IInteractor interactor, ulong clientId)
         {
@@ -102,7 +102,8 @@ namespace Deadfreight.Interaction
 
         public bool ServerTryHold(ulong holderClientId, Vector3 target, float holderYaw)
         {
-            if (!IsServer || IsHeld) return false;
+            if (!RequireServer()) return false;
+            if (IsHeld) return false;
 
             HolderClientId.Value = holderClientId;
             _target = target;
@@ -114,14 +115,15 @@ namespace Deadfreight.Interaction
         /// <summary>Called repeatedly by the holder with where they want the object.</summary>
         public void ServerUpdateTarget(ulong holderClientId, Vector3 target, float holderYaw)
         {
-            if (!IsServer || HolderClientId.Value != holderClientId) return;
+            if (!RequireServer()) return;
+            if (HolderClientId.Value != holderClientId) return;
             _target = target;
             _holderYaw = holderYaw;
         }
 
         public void ServerRelease()
         {
-            if (!IsServer) return;
+            if (!RequireServer()) return;
 
             HolderClientId.Value = NoHolder;
             _rb.WakeUp();   // keeps the velocity it was carried with, so a swing-and-drop tosses it
@@ -129,7 +131,8 @@ namespace Deadfreight.Interaction
 
         public void ServerThrow(ulong holderClientId, Vector3 impulse)
         {
-            if (!IsServer || HolderClientId.Value != holderClientId) return;
+            if (!RequireServer()) return;
+            if (HolderClientId.Value != holderClientId) return;
 
             ServerRelease();
             _rb.AddForce(impulse, ForceMode.Impulse);

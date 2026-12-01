@@ -150,7 +150,7 @@ namespace Deadfreight.Combat
 
                 if (hit.collider.TryGetComponent(out Hitbox hitbox) && hitbox.Owner != null && hitbox.Owner.DamagedByPlayers)
                 {
-                    hitbox.Owner.ApplyDamage(new DamageInfo
+                    hitbox.Owner.ServerApplyDamage(new DamageInfo
                     {
                         Amount = p.Def.damage * hitbox.Multiplier,
                         Point = hit.point,
@@ -180,7 +180,7 @@ namespace Deadfreight.Combat
 
                 float distance = Vector3.Distance(hit.point, _overlap[i].ClosestPoint(hit.point));
                 float scale = 1f - Mathf.Clamp01(distance / radius);
-                health.ApplyDamage(new DamageInfo
+                health.ServerApplyDamage(new DamageInfo
                 {
                     Amount = p.Def.damage * scale,
                     Point = hit.point,

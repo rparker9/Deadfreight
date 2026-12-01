@@ -475,11 +475,11 @@ namespace Deadfreight.Player
                 if (!hits[i].Target.TryGet(out NetworkObject target) || !target.TryGetComponent(out Health health)) continue;
                 if (HandValidator.TryGetHitDamage(origin, hits[i], health, OwnerClientId,
                                                lineOfSightBlockers, transform, vehicle, out DamageInfo damage))
-                    health.ApplyDamage(damage);
+                    health.ServerApplyDamage(damage);
             }
 
             ServerPushHitBodies(origin, hits, vehicle);
-            ShotFxRpc(hits);
+            ShotFxClientsRpc(hits);
         }
 
         /// <summary>
@@ -520,7 +520,7 @@ namespace Deadfreight.Player
                                                 OwnerClientId, authoritative: true, catchUp, origin);
             }
 
-            SpawnProjectilesRpc(origin, dirs, catchUp);
+            SpawnProjectilesClientsRpc(origin, dirs, catchUp);
         }
 
         [Rpc(SendTo.Server)]
@@ -546,7 +546,7 @@ namespace Deadfreight.Player
                 case ShotValidator.Verdict.Accept:
                     return true;
                 case ShotValidator.Verdict.RejectAndResync:
-                    SyncAmmoRpc(_loadout.InHand, validator.Ammo);
+                    SyncAmmoOwnerRpc(_loadout.InHand, validator.Ammo);
                     return false;
                 default:
                     return false;
@@ -559,14 +559,14 @@ namespace Deadfreight.Player
 
         // NotOwner = everyone except the shooter (the host included, if the host didn't fire).
         [Rpc(SendTo.NotOwner)]
-        private void ShotFxRpc(ShotHit[] hits)
+        private void ShotFxClientsRpc(ShotHit[] hits)
         {
             HitscanShot?.Invoke(hits);
             Fired?.Invoke();
         }
 
         [Rpc(SendTo.NotOwner)]
-        private void SpawnProjectilesRpc(Vector3 origin, Vector3[] dirs, float serverCatchUp)
+        private void SpawnProjectilesClientsRpc(Vector3 origin, Vector3[] dirs, float serverCatchUp)
         {
             if (Weapon == null) return;   // they switched away before this arrived
 
@@ -586,7 +586,7 @@ namespace Deadfreight.Player
         /// Can be off by one if more shots are in flight; the next reload resyncs it.
         /// </summary>
         [Rpc(SendTo.Owner)]
-        private void SyncAmmoRpc(int slot, int serverAmmo) => _ammo[slot] = serverAmmo;
+        private void SyncAmmoOwnerRpc(int slot, int serverAmmo) => _ammo[slot] = serverAmmo;
 
         // ============================================================
         // HELPERS

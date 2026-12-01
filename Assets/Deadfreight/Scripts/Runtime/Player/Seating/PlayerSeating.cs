@@ -275,7 +275,7 @@ namespace Deadfreight.Player
             }
             else
             {
-                _state.ClearSeatServer();
+                _state.ServerClearSeat();
             }
         }
     }

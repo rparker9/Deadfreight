@@ -15,7 +15,7 @@ namespace Deadfreight.Interaction
     /// Put on a NetworkObject (or anywhere under one: the interactor searches the parent chain).
     /// Several Interactables on one object are allowed; the highest Priority that's usable wins.
     /// </summary>
-    public abstract class Interactable : NetworkBehaviour
+    public abstract class Interactable : NetBehaviour
     {
         [Header("Interaction")]
         [Tooltip("Prompt text, e.g. \"Open\", \"Press\". Empty = this type's default.")]
@@ -99,13 +99,13 @@ namespace Deadfreight.Interaction
         public virtual bool CanInteractLocal(IInteractor interactor) => true;
 
         /// <summary>SERVER: authoritative check before running the interaction.</summary>
-        public virtual bool CanInteractServer(IInteractor interactor, ulong clientId) => true;
+        public virtual bool ServerCanInteract(IInteractor interactor, ulong clientId) => true;
 
         /// <summary>SERVER: called by the interactor. Validates, then runs OnServerInteract.</summary>
         public void ServerInteract(IInteractor interactor, ulong clientId)
         {
-            if (!IsServer) return;
-            if (!CanInteractServer(interactor, clientId)) return;
+            if (!RequireServer()) return;
+            if (!ServerCanInteract(interactor, clientId)) return;
 
             OnServerInteract(interactor, clientId);
         }
