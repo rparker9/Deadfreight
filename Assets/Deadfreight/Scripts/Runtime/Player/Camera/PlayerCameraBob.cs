@@ -1,10 +1,9 @@
-using Unity.Netcode;
 using UnityEngine;
 
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// OWNER-ONLY, PRESENTATION ONLY: moves the first-person camera with your body. Footstep bob, a lean when
+    /// YOUR PLAYER ONLY (IOwnerOnly: PlayerOwnerOnly switches it on), presentation: moves your camera with your body. Footstep bob, a lean when
     /// strafing, and a dip when you land (deeper the faster you fell). Settings in CameraBobSettings.
     ///
     /// The bob is your body's own head movement, so its size, timing and shape come from the animations: it dips
@@ -18,7 +17,7 @@ namespace Deadfreight.Player
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerSyncedState), typeof(PlayerMovement), typeof(PlayerCamera))]
     [RequireComponent(typeof(PlayerLocomotionAnimation))]
-    public sealed class PlayerCameraBob : NetworkBehaviour
+    public sealed class PlayerCameraBob : MonoBehaviour, IOwnerOnly
     {
         [SerializeField] private CameraBobSettings settings;
 
@@ -52,26 +51,21 @@ namespace Deadfreight.Player
             _body = GetComponent<PlayerLocomotionAnimation>();
         }
 
-        public override void OnNetworkSpawn()
+        private void OnEnable()
         {
-            enabled = false;
-            if (!IsOwner) return;
-
             if (settings == null)
             {
                 Debug.LogError("[PlayerCameraBob] No CameraBobSettings assigned. No head bob.", this);
+                enabled = false;
                 return;
             }
-
             _motor.Landed += OnLanded;
-            enabled = true;
         }
 
-        public override void OnNetworkDespawn()
+        private void OnDisable()
         {
-            if (!enabled) return;
-            _motor.Landed -= OnLanded;
-            _camera.SetViewOffset(Vector3.zero, Vector3.zero);
+            _motor.Landed -= OnLanded;   // safe even if it was never added
+            if (_camera != null) _camera.SetViewOffset(Vector3.zero, Vector3.zero);
         }
 
         /// <summary>Runs in Update, so the camera (placed in LateUpdate) uses this frame's offset.</summary>

@@ -1,4 +1,3 @@
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Deadfreight.Combat;
@@ -7,12 +6,12 @@ using Deadfreight.Core;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// OWNER-ONLY: The single source of input for the local player.
+    /// YOUR PLAYER ONLY (IOwnerOnly: PlayerOwnerOnly switches it on): the single source of input for your player.
     /// Each frame it reads one PlayerInputFrame, turns your aim (PlayerAim), then hands the input to the current
     /// PlayerMode (on foot, driver, passenger), which decides what each key does.
     /// </summary>
     [RequireComponent(typeof(PlayerMovement))]
-    public sealed class PlayerInputRouter : NetworkBehaviour
+    public sealed class PlayerInputRouter : MonoBehaviour, IOwnerOnly
     {
         private PlayerControls _controls;
         private PlayerMovement _motor;
@@ -26,7 +25,7 @@ namespace Deadfreight.Player
         private const float ScrollSwitchCooldown = 0.25f;
         private float _nextScrollSwitch;
 
-        /// <summary>OWNER: the live actions, so the HUD can show what they're bound to. Null until spawned.</summary>
+        /// <summary>The live actions, so the HUD can show what they're bound to. Null until switched on.</summary>
         public InputAction InteractAction => _controls?.Gameplay.Interact;
         public InputAction ThrowAction => _controls?.Gameplay.Throw;
 
@@ -34,21 +33,18 @@ namespace Deadfreight.Player
         // LIFECYCLE
         // ============================================================
 
-        public override void OnNetworkSpawn()
+        private void Awake()
         {
-            if (!IsOwner)
-            {
-                enabled = false;
-                return;
-            }
-
             _motor = GetComponent<PlayerMovement>();
             _aim = GetComponent<PlayerAim>();
             _interactor = GetComponent<PlayerInteraction>();
             _seat = GetComponent<PlayerRiding>();
             _weapon = GetComponent<PlayerShooting>();
             _loadout = GetComponent<PlayerLoadout>();
+        }
 
+        private void OnEnable()
+        {
             _controls = new PlayerControls();
             _controls.Gameplay.Enable();
             _controls.UI.Enable();
@@ -59,7 +55,6 @@ namespace Deadfreight.Player
             UpdateCursor();
         }
 
-        public override void OnNetworkDespawn() => CleanupInput();
         private void OnDisable() => CleanupInput();
 
         private void CleanupInput()

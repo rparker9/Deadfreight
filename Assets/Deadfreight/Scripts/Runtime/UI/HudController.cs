@@ -327,8 +327,8 @@ namespace Deadfreight.UI
         // ============================================================
 
         /// <summary>
-        /// Once the player's input exists (it's created in PlayerInputRouter.OnNetworkSpawn, which can run
-        /// after LocalPlayer fires), look up which key each action is bound to.
+        /// Once the player's input exists (PlayerInputRouter creates it when PlayerOwnerOnly switches it on, which
+        /// can happen after LocalPlayer fires), look up which key each action is bound to.
         /// </summary>
         private void ResolveKeys()
         {

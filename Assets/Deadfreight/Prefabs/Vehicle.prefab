@@ -1575,7 +1575,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VehicleSteering
   axle: {fileID: 5076293386212617008}
-  maxSteerAngle: 15
+  maxSteerAngle: 20
   steerSpeed: 360
   steerAtHighSpeed: 0.35
   highSpeed: 15

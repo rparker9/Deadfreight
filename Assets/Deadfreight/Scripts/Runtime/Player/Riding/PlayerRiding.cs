@@ -16,7 +16,7 @@ namespace Deadfreight.Player
     /// </summary>
     [DefaultExecutionOrder(-50)]
     [RequireComponent(typeof(PlayerSyncedState))]
-    public sealed class PlayerRiding : NetworkBehaviour
+    public sealed partial class PlayerRiding : NetworkBehaviour
     {
         [Tooltip("Driver input sends per second")]
         [Unit("Hz")][SerializeField] private float inputSendRate = 20f;
@@ -68,8 +68,12 @@ namespace Deadfreight.Player
         // ============================================================
 
         /// <summary>
-        /// <paramref name="freeLook"/>: while held, camera steering stops following the camera and
-        /// holds the heading the vehicle had when it was pressed, so the player can look around.
+        /// Sets the driver input for the player. This method is called by the PlayerInputRouter to update the player's input state.
+        /// </summary>
+        /// <param name="throttle">The throttle input, clamped between -1 and 1.</param>
+        /// <param name="steer">The steer input, clamped between -1 and 1.</param>
+        /// <param name="brake">Whether the brake is applied.</param>
+        /// <param name="freeLook">While held, camera steering stops following the camera and holds the heading the vehicle had when it was pressed, so the player can look around.</param>
         /// </summary>
         public void SetDriverInput(float throttle, float steer, bool brake, bool freeLook)
         {
@@ -242,32 +246,6 @@ namespace Deadfreight.Player
 
             float yaw = Mathf.Atan2(_travel.x, _travel.z) * Mathf.Rad2Deg;
             return Vector3.Dot(_travel, vehicle.forward) < 0f ? yaw + 180f : yaw;
-        }
-
-        // ============================================================
-        // RPCs
-        // ============================================================
-
-        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
-        private void DriverInputServerRpc(float throttle, float steer, bool brake, float handbrake)
-        {
-            if (_vehicle != null)
-                _vehicle.ServerDriverInput(OwnerClientId, throttle, steer, brake, handbrake);
-        }
-
-        [Rpc(SendTo.Server)]
-        private void ToggleHeadlightsServerRpc()
-        {
-            if (_vehicle != null)
-                _vehicle.ServerToggleHeadlights(OwnerClientId);
-        }
-
-        [Rpc(SendTo.Server)]
-        private void ExitServerRpc()
-        {
-            VehicleSeating vehicle = _state.SeatVehicle;
-            if (vehicle != null) vehicle.ServerExit(_state);
-            else _state.ServerClearSeat();
         }
     }
 }

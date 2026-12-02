@@ -1,10 +1,10 @@
-using Unity.Netcode;
 using UnityEngine;
 
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// OWNER: places your camera, once per frame, after everything it depends on has moved.
+    /// YOUR PLAYER ONLY (IOwnerOnly: PlayerOwnerOnly switches it on): places your camera, once per frame, after
+    /// everything it depends on has moved. On every other copy of the player the camera object stays off.
     ///
     /// First person (on foot, or a first-person seat): it starts on the look rig (PlayerAim turns it) and then
     ///   1. moves to your body's eyes (PlayerSightline), so you see from your own head;
@@ -15,13 +15,12 @@ namespace Deadfreight.Player
     /// way. Switching between the two blends over View Blend Time.
     ///
     /// Shots and reach start from the same eyes (the EyePoint follows PlayerSightline); the aiming slide and head
-    /// bob only move the camera. Other machines turn this off and
-    /// hide the camera. Owns the scene's fallback camera too (off while you have a player).
+    /// bob only move the camera. Owns the scene's fallback camera too (off while you have a player).
     /// </summary>
     [DefaultExecutionOrder(105)]   // after PlayerSightline (100) has the eyes, before PlayerWeaponPose (110)
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerAim))]
-    public sealed class PlayerCamera : NetworkBehaviour
+    public sealed class PlayerCamera : MonoBehaviour, IOwnerOnly
     {
         [Tooltip("Your camera: a child of the look rig's Pitch Pivot")]
         [SerializeField] private Camera playerCamera;
@@ -76,23 +75,24 @@ namespace Deadfreight.Player
             _aim = GetComponent<PlayerAim>();
             _sightline = GetComponent<PlayerSightline>();
             _pose = GetComponent<PlayerWeaponPose>();
-        }
 
-        public override void OnNetworkSpawn()
-        {
             if (playerCamera == null)
             {
                 Debug.LogError($"[PlayerCamera] {name}: no Player Camera assigned. You won't see anything.", this);
-                enabled = false;
                 return;
             }
 
-            if (!IsOwner)
-            {
-                playerCamera.gameObject.SetActive(false);
-                enabled = false;
-                return;
-            }
+            // Off on every copy until this is switched on (your own player only): one camera and one audio
+            // listener per machine. Its pose on the rig is remembered before anything moves it.
+            playerCamera.gameObject.SetActive(false);
+            _firstPersonLocalPos = playerCamera.transform.localPosition;
+            _firstPersonLocalRot = playerCamera.transform.localRotation;
+            _baseFov = playerCamera.fieldOfView;
+        }
+
+        private void OnEnable()
+        {
+            if (playerCamera == null) return;   // Awake logged it
 
             if (playerCamera.transform.parent == null)
                 Debug.LogError($"[PlayerCamera] {name}: the camera must be a child of the look rig's Pitch Pivot.", this);
@@ -102,9 +102,6 @@ namespace Deadfreight.Player
                 Debug.LogWarning($"[PlayerCamera] {name}: no PlayerWeaponPose, so aiming won't move or zoom the camera.", this);
 
             playerCamera.gameObject.SetActive(true);
-            _firstPersonLocalPos = playerCamera.transform.localPosition;
-            _firstPersonLocalRot = playerCamera.transform.localRotation;
-            _baseFov = playerCamera.fieldOfView;
             playerCamera.nearClipPlane = nearClip;
 
             _fallbackCamera = GameObject.FindGameObjectWithTag(FallbackCameraTag);
@@ -112,16 +109,17 @@ namespace Deadfreight.Player
             _ready = true;
         }
 
-        public override void OnNetworkDespawn()
+        private void OnDisable()
         {
             if (!_ready) return;
+            // The camera object goes with the player; only the scene's fallback camera needs turning back on.
             if (_fallbackCamera == null) _fallbackCamera = GameObject.FindGameObjectWithTag(FallbackCameraTag);
             if (_fallbackCamera != null) _fallbackCamera.SetActive(true);
             _ready = false;
         }
 
         // ============================================================
-        // API (owner)
+        // API
         // ============================================================
 
         /// <summary>

@@ -17,10 +17,9 @@ namespace Deadfreight.App
 
         private void Awake()
         {
+            // Singleton pattern: ensure only one instance of AppRoot exists. If another instance is found, deactivate and destroy this one.
             if (Instance != null && Instance != this)
             {
-                // Destroy is end-of-frame; deactivate immediately so child EventSystem/AudioListener
-                // don't briefly enable and trigger warnings.
                 gameObject.SetActive(false);
                 Destroy(gameObject);
                 return;

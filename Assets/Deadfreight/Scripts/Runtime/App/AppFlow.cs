@@ -28,6 +28,19 @@ namespace Deadfreight.App
             _net.Connected += OnConnected;
             _net.Disconnected += OnDisconnected;
 
+            // If Solo Play is enabled, skip the main menu and start hosting a game on this machine only.
+            if (SoloPlay.Enabled)
+            {
+                Debug.LogWarning("[AppFlow] Solo Play is on: skipping the menu and hosting on this machine only. " +
+                                 "Turn it off under Tools > Deadfreight > Solo Play.");
+
+                // Attempt a solo start; if it fails, show the main menu instead.
+                _ui.ShowConnecting(true);
+                if (_net.StartSolo()) 
+                    return;
+                _ui.ShowConnecting(false);
+            }
+
             // Show the main menu at startup.
             _ui.ShowMainMenu(); 
         }
@@ -36,12 +49,8 @@ namespace Deadfreight.App
         /// Initiates the hosting process for the game and updates the user interface to indicate that a connection is being
         /// established.
         /// </summary>
-        /// <remarks>Call this method to start hosting a multiplayer game session. Ensure that the network
-        /// configuration is valid before invoking this method, as it will attempt to establish a host connection and update
-        /// the UI accordingly.</remarks>
         public void HostGame()
         {
-            // Update the UI to show the connecting state.
             _ui.ShowConnecting(true);
             _net.StartHost();
         }
@@ -49,12 +58,9 @@ namespace Deadfreight.App
         /// <summary>
         /// Initiates the process of joining a game by connecting to the specified server address.
         /// </summary>
-        /// <remarks>This method updates the user interface to indicate that a connection attempt is in progress.
-        /// Ensure that the address is reachable and valid before calling this method.</remarks>
-        /// <param name="address">The server address to connect to for joining the game. This must be a valid network address.</param>
+        /// <param name="address">The server address to connect to for joining the game.</param>
         public void JoinGame(string address)
         {
-            // Update the UI to show the connecting state.
             _ui.ShowConnecting(true);
             _net.StartClient(address);
         }

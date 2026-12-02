@@ -1,0 +1,41 @@
+using KinematicCharacterController;
+using Unity.Netcode;
+using UnityEngine;
+using Deadfreight.Vehicles;
+using Deadfreight.Core;
+
+namespace Deadfreight.Player
+{
+    /// <summary>
+    /// The network side of PlayerRiding: the owner's requests (driving, headlights, getting out) and what the
+    /// server does with them. PlayerRiding.cs is the riding itself.
+    /// </summary>
+    public sealed partial class PlayerRiding
+    {
+        // ============================================================
+        // RPCs
+        // ============================================================
+
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+        private void DriverInputServerRpc(float throttle, float steer, bool brake, float handbrake)
+        {
+            if (_vehicle != null)
+                _vehicle.ServerDriverInput(OwnerClientId, throttle, steer, brake, handbrake);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ToggleHeadlightsServerRpc()
+        {
+            if (_vehicle != null)
+                _vehicle.ServerToggleHeadlights(OwnerClientId);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ExitServerRpc()
+        {
+            VehicleSeating vehicle = _state.SeatVehicle;
+            if (vehicle != null) vehicle.ServerExit(_state);
+            else _state.ServerClearSeat();
+        }
+    }
+}

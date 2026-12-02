@@ -33,10 +33,18 @@ namespace Deadfreight.Player
         // MOTION (owner writes; every machine reads)
         // ============================================================
 
-        /// <summary>All of it at once.</summary>
+        
+        /// <summary>
+        /// The motion of the player, including movement input, speed, aim direction, and various states such as grounded, jumping, crouching, and sprinting.
+        /// This is updated by the owner (the local player) and synchronized across the network to other clients.
+        /// </summary>
         public PlayerMotion Motion => _motion.Value;
-
+        
+        /// <summary>
+        /// The movement input of the player.
+        /// </summary>
         public Vector2 MoveInput => _motion.Value.Move;
+
         public float Speed => _motion.Value.Speed;
         public bool IsGrounded => _motion.Value.Grounded;
         public bool IsJumping => _motion.Value.Jumping;
@@ -48,7 +56,11 @@ namespace Deadfreight.Player
         public Vector3 AimDirection => Quaternion.Euler(AimPitch, AimYaw, 0f) * Vector3.forward;
         public Quaternion BodyRotation => Quaternion.Euler(0f, AimYaw, 0f);
 
-        /// <summary>OWNER: this frame's motion. Only sent when it changed.</summary>
+        /// <summary>
+        /// Sets the owner’s synchronized motion state.
+        /// </summary>
+        /// <remarks>The update is applied only when called by the owning player.</remarks>
+        /// <param name="motion">The motion state to synchronize.</param>
         public void OwnerSetMotion(in PlayerMotion motion)
         {
             if (!RequireOwner()) return;
@@ -123,7 +135,14 @@ namespace Deadfreight.Player
         public override void OnNetworkSpawn()
         {
             _held.OnValueChanged += OnHeldValueChanged;
-            if (IsOwner) LocalPlayer.Register(NetworkObject);
+            if (!IsOwner) return;
+
+            LocalPlayer.Register(NetworkObject);
+
+            // Your input, aim and camera are switched on by PlayerOwnerOnly. Without it they stay off: say so.
+            if (GetComponent<PlayerOwnerOnly>() == null && GetComponentInChildren<IOwnerOnly>(true) != null)
+                Debug.LogError($"[PlayerSyncedState] {name}: has owner-only components (input, aim, camera...) but no " +
+                               "PlayerOwnerOnly to switch them on. Add PlayerOwnerOnly to the Player root.", this);
         }
 
         public override void OnNetworkDespawn()

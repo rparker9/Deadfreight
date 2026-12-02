@@ -1,19 +1,18 @@
-using Unity.Netcode;
 using UnityEngine;
 
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// OWNER: your aim. Mouse look turns the look rig (Yaw Pivot, then Pitch Pivot), with smoothing and pitch
+    /// YOUR PLAYER ONLY (IOwnerOnly: PlayerOwnerOnly switches it on): your aim. Mouse look turns the look rig (Yaw Pivot, then Pitch Pivot), with smoothing and pitch
     /// limits; recoil kicks it and settles back; in a vehicle seat it's relative to the seat, with a yaw limit.
     /// It never moves the camera itself (PlayerCamera does). Other machines see your aim through PlayerSyncedState.
     ///
-    /// SetEyeHeight raises or lowers the rig for seats, on every machine. (Shots and reach start from the EyePoint,
+    /// SetEyeHeight raises or lowers the rig for seats, and works on every machine (switched off or not). (Shots and reach start from the EyePoint,
     /// which PlayerSightline keeps on the body's eyes; the rig height is what the camera starts from.)
     /// </summary>
     [DefaultExecutionOrder(-20)]   // recoil settles before PlayerCamera and the poses read the aim
     [DisallowMultipleComponent]
-    public sealed class PlayerAim : NetworkBehaviour
+    public sealed class PlayerAim : MonoBehaviour, IOwnerOnly
     {
         [Header("Look Rig")]
         [Tooltip("Turns left/right (world space, or relative to the seat)")]
@@ -60,7 +59,7 @@ namespace Deadfreight.Player
         private Vector2 _recoilCurrent;
 
         // ============================================================
-        // READ (owner)
+        // READ
         // ============================================================
 
         /// <summary>Look pitch in degrees, without recoil (down = positive).</summary>
@@ -80,17 +79,14 @@ namespace Deadfreight.Player
         // LIFECYCLE
         // ============================================================
 
-        public override void OnNetworkSpawn()
+        private void Awake()
         {
             if (yawPivot == null || pitchPivot == null)
                 Debug.LogError($"[PlayerAim] {name}: needs Yaw Pivot and Pitch Pivot. No aiming.", this);
+        }
 
-            if (!IsOwner)
-            {
-                enabled = false;   // SetEyeHeight still works: it's called on every machine
-                return;
-            }
-
+        private void OnEnable()
+        {
             if (yawPivot != null) _yaw = yawPivot.eulerAngles.y;
             if (pitchPivot != null) _pitch = Mathf.DeltaAngle(0f, pitchPivot.localEulerAngles.x);   // -180..180
         }
@@ -98,14 +94,12 @@ namespace Deadfreight.Player
         private void LateUpdate() => UpdateRecoil(Time.deltaTime);
 
         // ============================================================
-        // INPUT (owner, from PlayerInputRouter)
+        // INPUT (from PlayerInputRouter)
         // ============================================================
 
         /// <summary>Apply this frame's raw look input (e.g. mouse delta).</summary>
         public void ApplyLook(Vector2 lookDelta, float deltaTime)
         {
-            if (!IsOwner) return;
-
             lookDelta = new Vector2(lookDelta.x * lookSensitivityX, lookDelta.y * lookSensitivityY);
 
             if (lookSmoothing > 0f)
@@ -129,7 +123,6 @@ namespace Deadfreight.Player
         /// <summary>Turn the aim by a yaw amount (e.g. when the ground you stand on turns).</summary>
         public void AddYaw(float degrees)
         {
-            if (!IsOwner) return;
             _yaw = Mathf.Repeat(_yaw + degrees, 360f);
             UpdateTransforms();
         }
@@ -137,7 +130,6 @@ namespace Deadfreight.Player
         /// <summary>Set the aim outright (getting out of a vehicle, respawn...).</summary>
         public void SetAngles(float yaw, float pitch)
         {
-            if (!IsOwner) return;
             _yaw = yaw;
             _pitch = Mathf.Clamp(pitch, pitchMin, pitchMax);
             _smoothedLookDelta = Vector2.zero;
@@ -151,8 +143,6 @@ namespace Deadfreight.Player
         /// </summary>
         public void SetReference(Quaternion? reference, float yawLimit = 180f)
         {
-            if (!IsOwner) return;
-
             if (reference.HasValue && !_reference.HasValue)
                 _yaw = 0f;                 // getting in: face forward
             else if (!reference.HasValue && _reference.HasValue)
@@ -200,7 +190,6 @@ namespace Deadfreight.Player
         /// </summary>
         public void AddRecoil(float pitchRecoil, float yawRecoil)
         {
-            if (!IsOwner) return;
             _recoilTarget += new Vector2(pitchRecoil, yawRecoil);
         }
 

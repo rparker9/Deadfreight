@@ -180,7 +180,7 @@ namespace Deadfreight.Vehicles
 
         /// <summary>Everyone hears and sees the hit. Unreliable: a lost one is just a missed sound.</summary>
         [Rpc(SendTo.Everyone, Delivery = RpcDelivery.Unreliable)]
-        private void ImpactSeenClientsRpc(Vector3 point, float speed) => ImpactSeen?.Invoke(point, speed);
+        private void ImpactSeenClientsRpc(NetPosition point, float speed) => ImpactSeen?.Invoke(point, speed);
 
         // ============================================================
         // SERVER API

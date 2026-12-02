@@ -1,9 +1,11 @@
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 
 namespace Deadfreight.Player
 {
-    /// <summary>One hitscan result: client -> server (for damage) and server -> others (for FX).</summary>
+    /// <summary>One hitscan result: client -> server (for damage) and server -> others (for FX).
+    /// Point is a scene position here and absolute on the wire (NetPosition).</summary>
     public struct ShotHit : INetworkSerializable
     {
         public Vector3 Point;          // impact point, or the max-range end point on a miss
@@ -15,7 +17,7 @@ namespace Deadfreight.Player
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
-            s.SerializeValue(ref Point);
+            NetPosition.Serialize(s, ref Point);
             s.SerializeValue(ref Normal);
             s.SerializeValue(ref HitSurface);
             s.SerializeValue(ref HitTarget);
