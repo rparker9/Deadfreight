@@ -208,7 +208,7 @@ namespace Deadfreight.Player
             Pose eye = new(_sightline.EyePosition, _sightline.AimRotation);
             _kick.Update(def, dt);
             UpdateSway(def, eye.rotation, dt);
-            bool sprinting = !_state.IsSeated && _state.IsSprinting.Value && !_shooting.IsAiming;
+            bool sprinting = !_state.IsSeated && _state.IsSprinting && !_shooting.IsAiming;
             _sprint = Mathf.MoveTowards(_sprint, sprinting ? 1f : 0f, dt / sprintBlendTime);
 
             // The gun: the animation's pose (on the hand socket) blended toward the held pose.

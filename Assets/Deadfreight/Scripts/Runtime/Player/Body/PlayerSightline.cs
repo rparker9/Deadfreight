@@ -103,8 +103,8 @@ namespace Deadfreight.Player
                 Debug.LogError($"[PlayerSightline] {name}: no EyePoint below the player, so shots and reach won't " +
                                "start from the eyes.", this);
 
-            _pitch = _state.AimPitch.Value;
-            _yaw = _state.AimYaw.Value;
+            _pitch = _state.AimPitch;
+            _yaw = _state.AimYaw;
             _aimFrame = Time.frameCount;
             IsReady = true;
         }
@@ -142,13 +142,13 @@ namespace Deadfreight.Player
 
             if (aimSmoothSpeed <= 0f)
             {
-                _pitch = _state.AimPitch.Value;
-                _yaw = _state.AimYaw.Value;
+                _pitch = _state.AimPitch;
+                _yaw = _state.AimYaw;
                 return;
             }
             float t = 1f - Mathf.Exp(-aimSmoothSpeed * Time.deltaTime);
-            _pitch = Mathf.Lerp(_pitch, _state.AimPitch.Value, t);
-            _yaw += Mathf.DeltaAngle(_yaw, _state.AimYaw.Value) * t;   // DeltaAngle: 359° -> 1° the short way
+            _pitch = Mathf.Lerp(_pitch, _state.AimPitch, t);
+            _yaw += Mathf.DeltaAngle(_yaw, _state.AimYaw) * t;   // DeltaAngle: 359° -> 1° the short way
         }
 
         private void OnDrawGizmosSelected()

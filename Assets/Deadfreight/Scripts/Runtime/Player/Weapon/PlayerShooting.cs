@@ -154,7 +154,7 @@ namespace Deadfreight.Player
             get
             {
                 if (Weapon == null) return false;
-                if (_state.HeldObject.Value.TryGet(out NetworkObject _)) return false;
+                if (_state.IsHolding) return false;
                 if (!Mode.CanShoot()) return false;
                 return true;
             }
@@ -598,9 +598,7 @@ namespace Deadfreight.Player
         /// <summary>The vehicle we're seated in, or null. Seats are server-written, so this works everywhere.</summary>
         private Transform SeatedVehicle()
         {
-            if (!_state.IsSeated || !_state.SeatVehicle.Value.TryGet(out NetworkObject vehicle) || vehicle == null)
-                return null;
-            return vehicle.transform;
+            return _state.TryGetVehicle(out NetworkObject vehicle) ? vehicle.transform : null;
         }
 
         private float HalfRttSeconds(ulong clientId)

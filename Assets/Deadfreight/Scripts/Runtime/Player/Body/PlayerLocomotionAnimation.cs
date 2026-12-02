@@ -214,10 +214,10 @@ namespace Deadfreight.Player
         {
             SetLocomotion(instant);
 
-            SetBool(_isGrounded, _state.IsGrounded.Value);
-            SetBool(_isJumping, _state.IsJumping.Value);
-            SetBool(_isCrouching, _state.IsCrouching.Value);
-            SetBool(_isSprinting, _state.IsSprinting.Value);
+            SetBool(_isGrounded, _state.IsGrounded);
+            SetBool(_isJumping, _state.IsJumping);
+            SetBool(_isCrouching, _state.IsCrouching);
+            SetBool(_isSprinting, _state.IsSprinting);
 
             ApplyPoses();
             ApplyBodyRotation(instant);
@@ -232,7 +232,7 @@ namespace Deadfreight.Player
         {
             AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
             bool stepping = info.shortNameHash == _locomotionHash && _gait >= MinStepGait
-                            && _state.IsGrounded.Value && !_state.IsSeated;
+                            && _state.IsGrounded && !_state.IsSeated;
 
             if (!stepping)
             {
@@ -264,7 +264,7 @@ namespace Deadfreight.Player
         /// </summary>
         private void SetLocomotion(bool instant)
         {
-            float speed = _state.Speed.Value;
+            float speed = _state.Speed;
             float target = GaitFromSpeed(speed);
 
             if (instant || speedSmoothTime <= 0f)
@@ -307,11 +307,11 @@ namespace Deadfreight.Player
         /// </summary>
         private Vector2 BodyRelativeDirection()
         {
-            Vector2 input = _state.MoveInput.Value;
+            Vector2 input = _state.MoveInput;
             if (input.sqrMagnitude < Epsilon * Epsilon) return Vector2.zero;
             if (characterModelRoot == null) return input.normalized;
 
-            Vector3 world = Quaternion.Euler(0f, _state.AimYaw.Value, 0f) * new Vector3(input.x, 0f, input.y);
+            Vector3 world = Quaternion.Euler(0f, _state.AimYaw, 0f) * new Vector3(input.x, 0f, input.y);
             Vector3 local = Quaternion.Inverse(characterModelRoot.rotation) * world;
             return new Vector2(local.x, local.z).normalized;
         }
@@ -360,7 +360,7 @@ namespace Deadfreight.Player
         /// </summary>
         private void ApplyPoses()
         {
-            bool holding = _state.HeldObject.Value.TryGet(out NetworkObject held) && held != null;
+            bool holding = _state.IsHolding;
             bool seated = _riding != null && _riding.IsSeated;
 
             if (_holdPose != 0) _animator.SetInteger(_holdPose, holding ? 1 : 0);

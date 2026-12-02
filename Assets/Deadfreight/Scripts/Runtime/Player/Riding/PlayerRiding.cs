@@ -165,11 +165,8 @@ namespace Deadfreight.Player
         /// <summary>Reacts to the server's seat assignment (PlayerSyncedState) changing.</summary>
         private void ResolveSeat()
         {
-            int index = _state.SeatIndex.Value;
-            VehicleSeating vehicle = null;
-
-            if (index >= 0 && _state.SeatVehicle.Value.TryGet(out NetworkObject obj) && obj != null)
-                vehicle = obj.GetComponent<VehicleSeating>();
+            int index = _state.SeatIndex;
+            VehicleSeating vehicle = _state.SeatVehicle;
 
             VehicleSeat seat = vehicle != null ? vehicle.GetSeat(index) : null;
             if (seat == _seat) return;
@@ -268,15 +265,9 @@ namespace Deadfreight.Player
         [Rpc(SendTo.Server)]
         private void ExitServerRpc()
         {
-            if (_state.SeatVehicle.Value.TryGet(out NetworkObject obj) && obj != null
-                && obj.TryGetComponent(out VehicleSeating vehicle))
-            {
-                vehicle.ServerExit(_state);
-            }
-            else
-            {
-                _state.ServerClearSeat();
-            }
+            VehicleSeating vehicle = _state.SeatVehicle;
+            if (vehicle != null) vehicle.ServerExit(_state);
+            else _state.ServerClearSeat();
         }
     }
 }

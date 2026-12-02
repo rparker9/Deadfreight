@@ -58,7 +58,7 @@ namespace Deadfreight.Player
         /// <summary>The body animation put a foot down (only while walking or running on the ground).</summary>
         private void OnFootDown()
         {
-            Step(_state.IsCrouching.Value ? crouchVolume : ByGait(_body.Gait, walkVolume, runVolume, sprintVolume));
+            Step(_state.IsCrouching ? crouchVolume : ByGait(_body.Gait, walkVolume, runVolume, sprintVolume));
         }
 
         /// <summary>Landings: a step after real airtime. Seated players never land.</summary>
@@ -71,7 +71,7 @@ namespace Deadfreight.Player
                 return;
             }
 
-            if (!_state.IsGrounded.Value)
+            if (!_state.IsGrounded)
             {
                 _airTime += Time.deltaTime;
                 _wasGrounded = false;

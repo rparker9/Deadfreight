@@ -40,7 +40,7 @@ static const float  CHIP_SCALE      = 8.0;                      // noise cells p
 static const float  CHIP_AMOUNT     = 1.2;                      // how much paint a full dent chips off
 static const float  RIM_WIDTH       = 0.08;                     // dark band just outside each chip
 static const float3 RIM_COLOR       = float3(0.12, 0.11, 0.10);
-static const float3 BARE_COLOR      = float3(0.55, 0.55, 0.57); // bare metal
+static const float3 BARE_COLOR      = float3(0.1, 0.1, 0.1); // bare metal
 static const float  BARE_METALLIC   = 0.8;
 static const float  BARE_SMOOTHNESS = 0.45;
 

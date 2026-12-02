@@ -9,6 +9,7 @@ namespace Deadfreight.Core
     ///
     /// Naming conventions:
     ///   ServerFoo()      server-only method. Start it with RequireServer().
+    ///   OwnerFoo()       owner-only method. Start it with RequireOwner().
     ///   FooServerRpc     RPC sent to the server       [Rpc(SendTo.Server)]
     ///   FooOwnerRpc      RPC sent to the owner        [Rpc(SendTo.Owner)]
     ///   FooClientsRpc    RPC broadcast to clients     [Rpc(SendTo.Everyone / NotOwner / ...)]
@@ -30,6 +31,19 @@ namespace Deadfreight.Core
 
             string where = IsSpawned ? "a client" : "an object that isn't spawned";
             Debug.LogError($"[{GetType().Name}] {name}: {caller} is server-only but was called on {where}.", this);
+            return false;
+        }
+
+        /// <summary>
+        /// True on the owner. Anywhere else, logs an error naming the method and returns false:
+        /// <code>if (!RequireOwner()) return;</code>
+        /// </summary>
+        protected bool RequireOwner([CallerMemberName] string caller = "")
+        {
+            if (IsOwner) return true;
+
+            string where = IsSpawned ? "a machine that doesn't own it" : "an object that isn't spawned";
+            Debug.LogError($"[{GetType().Name}] {name}: {caller} is owner-only but was called on {where}.", this);
             return false;
         }
     }

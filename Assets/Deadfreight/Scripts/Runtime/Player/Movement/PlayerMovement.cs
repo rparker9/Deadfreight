@@ -78,8 +78,8 @@ namespace Deadfreight.Player
 
         public override void OnNetworkSpawn()
         {
-            _state.HeldObject.OnValueChanged += OnHeldChanged;
-            OnHeldChanged(default, _state.HeldObject.Value);
+            _state.HeldChanged += OnHeldChanged;
+            OnHeldChanged(_state.Held);
 
             if (IsOwner)
             {
@@ -94,13 +94,10 @@ namespace Deadfreight.Player
 
         public override void OnNetworkDespawn()
         {
-            _state.HeldObject.OnValueChanged -= OnHeldChanged;
+            _state.HeldChanged -= OnHeldChanged;
         }
 
-        private void OnHeldChanged(NetworkObjectReference prev, NetworkObjectReference curr)
-        {
-            _held = curr.TryGet(out NetworkObject obj) && obj != null ? obj.transform : null;
-        }
+        private void OnHeldChanged(NetworkObject held) => _held = held != null ? held.transform : null;
 
         // ============================================================
         // INPUT (owner, every frame from PlayerInputRouter)
@@ -143,14 +140,17 @@ namespace Deadfreight.Player
             Vector3 selfVelocity = active ? _motor.BaseVelocity - _platformVelocity : Vector3.zero;
             float horizSpeed = Vector3.ProjectOnPlane(selfVelocity, Vector3.up).magnitude;
 
-            _state.MoveInput.Value = active ? _move : Vector2.zero;
-            _state.Speed.Value = horizSpeed < 0.01f ? 0f : horizSpeed;
-            _state.IsGrounded.Value = !active || _motor.GroundingStatus.IsStableOnGround;
-            _state.IsJumping.Value = active && Vector3.Dot(selfVelocity, Vector3.up) > 1f;
-            _state.IsCrouching.Value = active && _crouch;
-            _state.IsSprinting.Value = active && _sprinting;
-            _state.AimYaw.Value = _yaw;
-            _state.AimPitch.Value = pitch;
+            _state.OwnerSetMotion(new PlayerMotion
+            {
+                Move = active ? _move : Vector2.zero,
+                Speed = horizSpeed < 0.01f ? 0f : horizSpeed,
+                Grounded = !active || _motor.GroundingStatus.IsStableOnGround,
+                Jumping = active && Vector3.Dot(selfVelocity, Vector3.up) > 1f,
+                Crouching = active && _crouch,
+                Sprinting = active && _sprinting,
+                AimYaw = _yaw,
+                AimPitch = pitch,
+            });
         }
 
         // ============================================================

@@ -78,7 +78,7 @@ namespace Deadfreight.Player
         private void Update()
         {
             float dt = Time.deltaTime;
-            Vector2 input = _state.IsSeated ? Vector2.zero : _state.MoveInput.Value;
+            Vector2 input = _state.IsSeated ? Vector2.zero : _state.MoveInput;
 
             // ---- Footstep bob ----
             HeadMovement(dt, out Vector3 bobTarget, out float rollTarget);

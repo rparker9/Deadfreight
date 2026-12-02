@@ -70,7 +70,7 @@ namespace Deadfreight.Player
         // ---- All machines ----
         private PlayerSyncedState _state;
         private PlayerCamera _camera;   // owner: what you're looking at
-        private Pickup _held;                 // what we're holding (from PlayerSyncedState.HeldObject)
+        private Pickup _held;                 // what we're holding (from PlayerSyncedState.Held)
         private Pickup _ignoringCollisionWith;
 
         // ============================================================
@@ -87,13 +87,13 @@ namespace Deadfreight.Player
 
         public override void OnNetworkSpawn()
         {
-            _state.HeldObject.OnValueChanged += OnHeldObjectChanged;
-            OnHeldObjectChanged(default, _state.HeldObject.Value);
+            _state.HeldChanged += OnHeldObjectChanged;
+            OnHeldObjectChanged(_state.Held);
         }
 
         public override void OnNetworkDespawn()
         {
-            _state.HeldObject.OnValueChanged -= OnHeldObjectChanged;
+            _state.HeldChanged -= OnHeldObjectChanged;
             if (IsServer) ServerDrop();
         }
 
@@ -256,9 +256,9 @@ namespace Deadfreight.Player
         // HELD OBJECT (all machines)
         // ============================================================
 
-        private void OnHeldObjectChanged(NetworkObjectReference prev, NetworkObjectReference curr)
+        private void OnHeldObjectChanged(NetworkObject heldObj)
         {
-            _held = curr.TryGet(out NetworkObject obj) && obj != null ? obj.GetComponent<Pickup>() : null;
+            _held = heldObj != null ? heldObj.GetComponent<Pickup>() : null;
 
             if (!ignoreHeldCollision) return;
 
@@ -314,7 +314,7 @@ namespace Deadfreight.Player
         private void UpdateCarryTargetServerRpc(Vector3 target)
         {
             if (ServerTryGetHeld(out Pickup held))
-                held.ServerUpdateTarget(OwnerClientId, target, _state.AimYaw.Value);
+                held.ServerUpdateTarget(OwnerClientId, target, _state.AimYaw);
         }
 
         // ============================================================
@@ -326,11 +326,11 @@ namespace Deadfreight.Player
         {
             if (!RequireServer()) return;
             if (pickup == null) return;
-            if (_state.HeldObject.Value.TryGet(out _)) return; // hands full
+            if (_state.IsHolding) return; // hands full
 
             Vector3 target = ServerEyePosition() + _state.AimDirection.normalized * carryDistance;
 
-            if (pickup.ServerTryHold(OwnerClientId, target, _state.AimYaw.Value))
+            if (pickup.ServerTryHold(OwnerClientId, target, _state.AimYaw))
                 _state.ServerSetHeldObject(pickup.NetworkObject);
         }
 
@@ -349,7 +349,8 @@ namespace Deadfreight.Player
         private bool ServerTryGetHeld(out Pickup held)
         {
             held = null;
-            if (!_state.HeldObject.Value.TryGet(out NetworkObject obj) || obj == null) return false;
+            NetworkObject obj = _state.Held;
+            if (obj == null) return false;
 
             held = obj.GetComponent<Pickup>();
             if (held != null && held.HolderClientId.Value == OwnerClientId) return true;
