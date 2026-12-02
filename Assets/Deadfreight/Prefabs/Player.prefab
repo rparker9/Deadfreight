@@ -722,7 +722,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.FirstPersonGunPose
   ShowTopMostFoldoutHeaderGroup: 1
   handSocket: {fileID: 4242657956937025821}
-  drawBlendSpeed: 6
+  lowReadyPosition: {x: 0.02, y: -0.22, z: -0.1}
+  lowReadyRotation: {x: 55, y: -15, z: 20}
   poseBlendTime: 0.15
   sprintPosition: {x: 0.03, y: -0.06, z: -0.06}
   sprintRotation: {x: 20, y: -25, z: 10}
@@ -972,7 +973,7 @@ Camera:
     height: 1
   near clip plane: 0.01
   far clip plane: 1000
-  field of view: 60
+  field of view: 75
   orthographic: 0
   orthographic size: 5
   m_Depth: -1

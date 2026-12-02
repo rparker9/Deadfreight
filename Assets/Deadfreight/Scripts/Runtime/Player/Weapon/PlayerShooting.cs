@@ -20,7 +20,8 @@ namespace Deadfreight.Player
     /// the shooter says what it hit and the server checks the claim is plausible (near the hitbox,
     /// no wall in the way). It trusts clients more than a competitive shooter would, which is fine for co-op.
     ///
-    /// Shooting is first person only (passenger seats are first person; drivers can't shoot).
+    /// Shooting is first person only (passenger seats are first person; drivers can't shoot), and only aimed down
+    /// sights: the trigger does nothing from the hip.
     /// While seated, every cast ignores the vehicle you're in, since your eye is inside it.
     ///
     /// Each carried gun keeps its own magazine: predicted per slot on the owner, and checked per slot on the
@@ -239,7 +240,8 @@ namespace Deadfreight.Player
                 return;
             }
 
-            if (_semiAutoLatched || IsReloading || IsRaisingToAim || IsDrawing || Time.time < _nextFireTime)
+            // Only fires aimed down sights, once the gun is up (never from the hip).
+            if (!IsAiming || IsRaisingToAim || _semiAutoLatched || IsReloading || IsDrawing || Time.time < _nextFireTime)
                 return;
 
             if (_ammo[hand] <= 0)
