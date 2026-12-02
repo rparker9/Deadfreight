@@ -10,8 +10,9 @@ namespace Deadfreight.Player
     /// EVERY BODY, presentation: the upper body's animation around the gun. Nothing here affects where shots go.
     ///  - The Animator's "Upper Body" layer plays hold / aim / reload clips for the shown weapon's hold type,
     ///    fading in and out with PlayerWeaponPose's Out (so it follows the gun coming out and going away).
-    ///  - After animation, the chest follows part of the look pitch (PlayerSightline), so the shoulders stay
-    ///    near the gun. The head is put back afterwards, so head aim isn't doubled.
+    ///  - After animation, while armed: the chest is turned back to face the aim (undoing the torso twist of
+    ///    the strafe clips) and follows part of the look pitch, so the shoulders stay square to the gun and
+    ///    the hands can reach it. The head is put back afterwards, so head aim isn't doubled.
     /// PlayerWeaponPose then places the gun and puts the hands on it.
     /// </summary>
     [DefaultExecutionOrder(50)]   // after animation, before PlayerSightline (100) reads the head
@@ -31,6 +32,11 @@ namespace Deadfreight.Player
         [Range(0f, 1f)] [SerializeField] private float spinePitch = 0.5f;
         [Tooltip("Most the chest bends either way, so extreme looks never fold the body")]
         [Unit("°")] [SerializeField, Range(0f, 90f)] private float maxChestPitch = 40f;
+        [Tooltip("While armed, turn the chest to face the aim, undoing any twist from the locomotion clips " +
+                 "(strafing), so both shoulders stay in reach of the gun.")]
+        [SerializeField] private bool squareChest = true;
+        [Tooltip("Most the chest is turned to square it, so a sharp twist never wrings the spine")]
+        [Unit("°")] [SerializeField, Range(0f, 90f)] private float maxChestYaw = 60f;
 
         [Header("Animator")]
         [SerializeField] private string upperBodyLayer = "Upper Body";
@@ -44,6 +50,8 @@ namespace Deadfreight.Player
         private PlayerShooting _shooting;
         private PlayerWeaponPose _pose;
         private PlayerSightline _sightline;
+        private PlayerSyncedState _state;
+        private Transform _leftUpperArm, _rightUpperArm;
         private bool _ready;
 
         private int _layer = -1;
@@ -58,7 +66,13 @@ namespace Deadfreight.Player
             _shooting = GetComponent<PlayerShooting>();
             _pose = GetComponent<PlayerWeaponPose>();
             _sightline = GetComponent<PlayerSightline>();
+            _state = GetComponent<PlayerSyncedState>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.isHuman)
+            {
+                _leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                _rightUpperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            }
 
             if (animator != null)
             {
@@ -100,7 +114,36 @@ namespace Deadfreight.Player
             if (_isReloading != 0) animator.SetBool(_isReloading, _shooting.IsReloadingShown);
             if (_reloadProgress != 0) animator.SetFloat(_reloadProgress, _shooting.ReloadProgress);
 
+            if (spineBones == null || spineBones.Length == 0 || weight <= 0f || !_sightline.IsReady) return;
+            Quaternion headBefore = head != null ? head.rotation : Quaternion.identity;
+            SquareChest(weight);
             PitchChest(weight);
+            if (head != null) head.rotation = headBefore;
+        }
+
+        /// <summary>
+        /// How far the chest is turned away from the aim, degrees, around world up (+ = needs turning left).
+        /// Measured across the shoulders, so it doesn't depend on how the rig's bones are oriented.
+        /// </summary>
+        public float ChestTwist
+        {
+            get
+            {
+                if (_leftUpperArm == null || _rightUpperArm == null || !_sightline.IsReady) return 0f;
+                Vector3 across = Vector3.ProjectOnPlane(_leftUpperArm.position - _rightUpperArm.position, Vector3.up);
+                Vector3 aimForward = Vector3.ProjectOnPlane(_sightline.AimRotation * Vector3.forward, Vector3.up);
+                Vector3 aimLeft = Vector3.Cross(aimForward, Vector3.up);
+                if (across.sqrMagnitude < 1e-6f || aimLeft.sqrMagnitude < 1e-6f) return 0f;
+                return Vector3.SignedAngle(across, aimLeft, Vector3.up);
+            }
+        }
+
+        /// <summary>Turn the chest back to face the aim (not while seated: the seat sets the body).</summary>
+        private void SquareChest(float weight)
+        {
+            if (!squareChest || (_state != null && _state.IsSeated)) return;
+            float yaw = Mathf.Clamp(ChestTwist, -maxChestYaw, maxChestYaw) * weight;
+            TurnSpine(Quaternion.AngleAxis(yaw, Vector3.up));
         }
 
         // ============================================================
@@ -110,12 +153,8 @@ namespace Deadfreight.Player
         /// <summary>The chest follows part of the look pitch (while the gun is out). The head stays where head aim put it.</summary>
         private void PitchChest(float weight)
         {
-            if (spineBones == null || spineBones.Length == 0 || weight <= 0f || !_sightline.IsReady) return;
-
-            Quaternion headBefore = head != null ? head.rotation : Quaternion.identity;
             float pitch = Mathf.Clamp(_sightline.AimPitch * spinePitch, -maxChestPitch, maxChestPitch) * weight;
             TurnSpine(Quaternion.AngleAxis(pitch, animator.transform.right));
-            if (head != null) head.rotation = headBefore;
         }
 
         /// <summary>

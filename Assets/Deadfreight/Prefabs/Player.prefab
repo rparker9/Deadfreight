@@ -556,6 +556,8 @@ MonoBehaviour:
   head: {fileID: 1178269319564896591}
   spinePitch: 0.5
   maxChestPitch: 40
+  squareChest: 1
+  maxChestYaw: 60
   upperBodyLayer: Upper Body
   weaponTypeParam: WeaponType
   isAimingParam: IsAiming

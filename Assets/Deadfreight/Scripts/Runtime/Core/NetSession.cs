@@ -107,7 +107,7 @@ namespace Deadfreight.Core
         ///     - Ensuring that the current number of connected clients does not exceed the maximum allowed players.
         /// If approved, it sets the player's spawn position and rotation based on the available spawn point.
         /// </summary>
-        /// <param name="req">The connection approval request.</param>
+        /// <param name="req">The connection approval request.z</param>
         /// <param name="res">The response to populate with the approval decision and spawn settings.</param>
         private void ApprovalCheck(NetworkManager.ConnectionApprovalRequest req, NetworkManager.ConnectionApprovalResponse res)
         {
@@ -135,7 +135,8 @@ namespace Deadfreight.Core
             res.CreatePlayerObject = true;
             res.Pending = false;
 
-            // Attempt to find a valid spawn position and rotation for the player. If a spawn point is not found, the connection is rejected.
+            // Attempt to find a valid spawn position and rotation for the player.
+            // No valid PlayerSpawn: still approved, spawns at the origin (PlayerSpawn.Find has logged why).
             if (!TryGetSpawnPose(out Vector3 pos, out Quaternion rot))
                 return; // PlayerSpawn.Find has already logged why
 
