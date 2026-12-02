@@ -6,15 +6,15 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// PRESENTATION ONLY, every machine: puts the body's hands where they're told, after animation.
-    /// The one place hand IK happens. Callers (FirstPersonGunPose for your own body, WeaponViewThirdPerson for
-    /// other players) work out WHERE the hands go and call Solve in LateUpdate; this does the arm maths
+    /// The one place hand IK happens. Callers (PlayerWeaponPose, for every body) work out WHERE the hands go
+    /// and call Solve in LateUpdate; this does the arm maths
     /// (TwoBoneIK, with shoulder assist), the elbow direction, and the out-of-reach warnings.
     ///
     /// Put it on the Player root. Needs a humanoid Animator below it.
     /// Out of reach: a warning once per arm and label, and a red line in the Scene view (Gizmos on).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ArmIK : MonoBehaviour
+    public sealed class PlayerArmIK : MonoBehaviour
     {
         public enum Side { Right, Left }
 
@@ -52,7 +52,7 @@ namespace Deadfreight.Player
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman)
             {
-                Debug.LogError($"[ArmIK] {name}: needs a humanoid Animator below it. No hand IK.", this);
+                Debug.LogError($"[PlayerArmIK] {name}: needs a humanoid Animator below it. No hand IK.", this);
                 return;
             }
 
@@ -63,11 +63,11 @@ namespace Deadfreight.Player
             if (_right.Upper == null || _right.Lower == null || _right.Hand == null
                 || _left.Upper == null || _left.Lower == null || _left.Hand == null)
             {
-                Debug.LogError($"[ArmIK] {name}: the humanoid is missing arm bones. No hand IK.", this);
+                Debug.LogError($"[PlayerArmIK] {name}: the humanoid is missing arm bones. No hand IK.", this);
                 return;
             }
             if (_right.Shoulder == null || _left.Shoulder == null)
-                Debug.LogWarning($"[ArmIK] {name}: the humanoid has no Shoulder bones, so no shoulder assist.", this);
+                Debug.LogWarning($"[PlayerArmIK] {name}: the humanoid has no Shoulder bones, so no shoulder assist.", this);
 
             IsReady = true;
         }
@@ -100,7 +100,7 @@ namespace Deadfreight.Player
             arm.MissFrame = Time.frameCount;
 
             if (weight >= 1f && arm.Miss > reachTolerance && _warned.Add($"{side}:{label}"))
-                Debug.LogWarning($"[ArmIK] {name}: the {side.ToString().ToLower()} hand can't reach '{label}' (short by " +
+                Debug.LogWarning($"[PlayerArmIK] {name}: the {side.ToString().ToLower()} hand can't reach '{label}' (short by " +
                                  $"{arm.Miss * 100f:0.#} cm). Bring the target closer to the body. Red line in the Scene view.", this);
             return arm.Miss;
         }

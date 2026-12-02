@@ -7,12 +7,12 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// Synced player values that other machines need.
-    /// - Movement and aim: written by the OWNER (PlayerMotor), read by everyone.
+    /// - Movement and aim: written by the OWNER (PlayerMovement), read by everyone.
     /// - Held object and vehicle seat: written by the SERVER, read by everyone.
-    /// Remote clients read these to drive animation and head look.
+    /// Remote clients read these to drive animation, head aim and the weapon pose.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerState : NetBehaviour, ISeatOccupant
+    public sealed class PlayerSyncedState : NetBehaviour, ISeatOccupant
     {
         private const NetworkVariableReadPermission Everyone = NetworkVariableReadPermission.Everyone;
         private const NetworkVariableWritePermission Owner = NetworkVariableWritePermission.Owner;
@@ -30,7 +30,7 @@ namespace Deadfreight.Player
         public readonly NetworkVariable<float> AimYaw = new(0f, Everyone, Owner);
         public readonly NetworkVariable<float> AimPitch = new(0f, Everyone, Owner);
 
-        // ---- Held object (server writes; see PlayerInteractor) ----
+        // ---- Held object (server writes; see PlayerInteraction) ----
         public readonly NetworkVariable<NetworkObjectReference> HeldObject = new(default, Everyone, Server);
 
         // ---- Vehicle seat (server writes; see VehicleSeating) ----

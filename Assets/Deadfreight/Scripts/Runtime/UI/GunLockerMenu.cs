@@ -13,7 +13,7 @@ namespace Deadfreight.UI
     /// your requests (PlayerLoadout). The server does the moving; this only shows the synced result.
     ///
     /// While open, MenuFocus is set: gameplay input stops and the cursor is free. Closes on E, Esc (handled by
-    /// PlayerInputController through MenuFocus), the Close button, or walking out of reach.
+    /// PlayerInputRouter through MenuFocus), the Close button, or walking out of reach.
     /// Put it on any object in the scene (e.g. UIRoot).
     /// </summary>
     public sealed class GunLockerMenu : MonoBehaviour
@@ -22,7 +22,7 @@ namespace Deadfreight.UI
 
         private GunLocker _locker;
         private PlayerLoadout _loadout;
-        private PlayerWeapon _weapon;
+        private PlayerShooting _weapon;
         private int _openedFrame;
 
         private void Awake()
@@ -43,7 +43,7 @@ namespace Deadfreight.UI
             if (player == null) return;
 
             _loadout = player.GetComponent<PlayerLoadout>();
-            _weapon = player.GetComponent<PlayerWeapon>();
+            _weapon = player.GetComponent<PlayerShooting>();
             if (_loadout == null)
             {
                 Debug.LogError("[GunLockerMenu] The local player has no PlayerLoadout.", this);

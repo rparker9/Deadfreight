@@ -12,7 +12,7 @@ namespace Deadfreight.Player
     /// - The slots are SERVER-written: what you carry is the server's decision (starting guns now, the truck's
     ///   gun locker later).
     /// - Which slot is in hand is OWNER-written, so switching feels instant. The server still checks every shot
-    ///   against the gun actually in that slot (PlayerWeapon).
+    ///   against the gun actually in that slot (PlayerShooting).
     ///
     /// Guns are synced as GunItems: a position in the WeaponCatalog plus the rounds in the magazine.
     ///
@@ -78,7 +78,7 @@ namespace Deadfreight.Player
 
         /// <summary>
         /// SERVER: the rounds actually loaded in a slot's gun right now (the server's magazine count), or -1 if
-        /// unknown. Set by PlayerWeapon; GunItem.Loaded is only the count when the gun arrived.
+        /// unknown. Set by PlayerShooting; GunItem.Loaded is only the count when the gun arrived.
         /// </summary>
         internal Func<int, int> ServerLoadedRounds;
 

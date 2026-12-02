@@ -8,17 +8,17 @@ namespace Deadfreight.Player
     /// <summary>
     /// Footstep and landing sounds, on every machine. Nothing is networked.
     ///
-    /// Steps play when the body animation puts a foot down (PlayerAnimator.FootDown), so they match what other
+    /// Steps play when the body animation puts a foot down (PlayerLocomotionAnimation.FootDown), so they match what other
     /// players see and, for you, the head bob (which follows the same clock). Loudness grows with gait (walk,
-    /// run, sprint) and crouching is quiet. Landings come from synced PlayerState instead: a landing step after
+    /// run, sprint) and crouching is quiet. Landings come from synced PlayerSyncedState instead: a landing step after
     /// real airtime.
     ///
     /// The sound comes from what's underfoot: the ground's GroundSurface Footsteps, or Default Footsteps where
     /// there's none.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerState), typeof(PlayerAnimator))]
-    public sealed class PlayerFootsteps : MonoBehaviour
+    [RequireComponent(typeof(PlayerSyncedState), typeof(PlayerLocomotionAnimation))]
+    public sealed class PlayerFootstepSounds : MonoBehaviour
     {
         [Tooltip("Played on ground with no GroundSurface, or whose surface has no Footsteps. Required.")]
         [SerializeField] private SoundDef defaultFootsteps;
@@ -39,17 +39,17 @@ namespace Deadfreight.Player
         /// <summary>How far above the feet the ground ray starts, and how far down it looks (m).</summary>
         private const float RayUp = 0.5f, RayLength = 1f;
 
-        private PlayerState _state;
-        private PlayerAnimator _body;
+        private PlayerSyncedState _state;
+        private PlayerLocomotionAnimation _body;
         private float _airTime;
         private bool _wasGrounded = true;
 
         private void Awake()
         {
-            _state = GetComponent<PlayerState>();
-            _body = GetComponent<PlayerAnimator>();
+            _state = GetComponent<PlayerSyncedState>();
+            _body = GetComponent<PlayerLocomotionAnimation>();
             if (defaultFootsteps == null)
-                Debug.LogError($"[PlayerFootsteps] {name}: no Default Footsteps.", this);
+                Debug.LogError($"[PlayerFootstepSounds] {name}: no Default Footsteps.", this);
         }
 
         private void OnEnable() => _body.FootDown += OnFootDown;

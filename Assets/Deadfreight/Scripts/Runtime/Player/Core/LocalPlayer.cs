@@ -6,7 +6,7 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// The player object this machine owns, once it has spawned. Lets UI and other local-only systems
-    /// find "my player" without searching the scene. Set by PlayerState.
+    /// find "my player" without searching the scene. Set by PlayerSyncedState.
     /// </summary>
     public static class LocalPlayer
     {

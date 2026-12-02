@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Deadfreight.Interaction
 {
     /// <summary>
-    /// Whoever is using an Interactable: today a player's hands (PlayerInteractor), later maybe an AI.
+    /// Whoever is using an Interactable: today a player's hands (PlayerInteraction), later maybe an AI.
     /// Interactables only see this, so the Interaction code never depends on the Player code.
     /// </summary>
     public interface IInteractor

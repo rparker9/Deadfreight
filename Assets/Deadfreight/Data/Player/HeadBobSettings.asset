@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HeadBobSettings
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.HeadBobSettings
   strength: 0.1
-  smoothing: 20
+  smoothing: 5
   strafeRoll: 0.1
   strafeRollSmoothing: 10
   minLandingSpeed: 2.5

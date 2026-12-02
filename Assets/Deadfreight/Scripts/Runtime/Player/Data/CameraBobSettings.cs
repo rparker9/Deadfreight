@@ -6,13 +6,13 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// How the first-person camera moves with your body: the footstep bob (your body's own head movement),
-    /// a lean when strafing, and a dip when you land. Used by PlayerHeadBob (owner only, cosmetic).
+    /// a lean when strafing, and a dip when you land. Used by PlayerCameraBob (owner only, cosmetic).
     /// </summary>
-    [CreateAssetMenu(menuName = "Deadfreight/Head Bob Settings")]
-    public sealed class HeadBobSettings : ScriptableObject
+    [CreateAssetMenu(menuName = "Deadfreight/Camera Bob Settings")]
+    public sealed class CameraBobSettings : ScriptableObject
     {
         [Header("Bob (from the body animation)")]
-        [Tooltip("Extra share of your body's head movement on top of TrueFirstPersonView's head follow. Its size, timing " +
+        [Tooltip("Extra share of your body's head movement on top of PlayerSightline's head follow. Its size, timing " +
                  "and shape for walking, running, strafing, backpedalling, crouching and standing still all come " +
                  "from the animations.")]
         [FormerlySerializedAs("bodyBobStrength")]

@@ -2,7 +2,7 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// What the player is doing, which decides what their input does. Comes from the seat they're in
-    /// (PlayerSeating.Mode), so it's known on every machine.
+    /// (PlayerRiding.Mode), so it's known on every machine.
     /// Pause is not a mode: it sits on top of any mode and just stops input (see GamePause).
     /// </summary>
     public enum PlayerMode

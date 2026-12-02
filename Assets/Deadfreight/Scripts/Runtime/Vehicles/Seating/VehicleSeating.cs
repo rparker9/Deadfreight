@@ -11,7 +11,7 @@ namespace Deadfreight.Vehicles
     /// put you in its seat.
     ///
     /// The server decides who sits where and writes it to the occupant (ISeatOccupant, the Player's
-    /// PlayerState); every machine then places seated players locally (the Player's PlayerSeating).
+    /// PlayerSyncedState); every machine then places seated players locally (the Player's PlayerRiding).
     ///
     /// While a driver is seated, this is the vehicle's control source: it hands the
     /// vehicle the driver's latest input. No driver = the vehicle parks.
@@ -102,7 +102,7 @@ namespace Deadfreight.Vehicles
             occupant.ServerClearSeat();
         }
 
-        /// <summary>Driver input from the driver's machine (the Player's PlayerSeating). Ignored unless that client is in a driver seat.</summary>
+        /// <summary>Driver input from the driver's machine (the Player's PlayerRiding). Ignored unless that client is in a driver seat.</summary>
         public void ServerDriverInput(ulong clientId, float throttle, float steer, bool brake, float handbrake)
         {
             if (!RequireServer()) return;

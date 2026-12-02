@@ -5,22 +5,22 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// OWNER-ONLY, PRESENTATION ONLY: moves the first-person camera with your body. Footstep bob, a lean when
-    /// strafing, and a dip when you land (deeper the faster you fell). Settings in HeadBobSettings.
+    /// strafing, and a dip when you land (deeper the faster you fell). Settings in CameraBobSettings.
     ///
     /// The bob is your body's own head movement, so its size, timing and shape come from the animations: it dips
     /// as each foot touches down, in step with your footstep sounds, and matches what other players see.
-    /// Note: TrueFirstPersonView already moves the camera with the head, so this bob comes on top of that
-    /// (HeadBobSettings Strength is an extra share, not the whole bob). Strafe lean and landing dip are only here.
+    /// Note: PlayerCamera already puts the camera at your body's eyes (PlayerSightline), so this bob comes on top of that
+    /// (CameraBobSettings Strength is an extra share, not the whole bob). Strafe lean and landing dip are only here.
     ///
-    /// It only hands an offset to PlayerCameraController (SetViewOffset), which applies it in first person.
+    /// It only hands an offset to PlayerCamera (SetViewOffset), which applies it in first person.
     /// The EyePoint never moves, so shots, reach and what other players see are unaffected.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerState), typeof(PlayerMotor), typeof(PlayerCameraController))]
-    [RequireComponent(typeof(PlayerAnimator))]
-    public sealed class PlayerHeadBob : NetworkBehaviour
+    [RequireComponent(typeof(PlayerSyncedState), typeof(PlayerMovement), typeof(PlayerCamera))]
+    [RequireComponent(typeof(PlayerLocomotionAnimation))]
+    public sealed class PlayerCameraBob : NetworkBehaviour
     {
-        [SerializeField] private HeadBobSettings settings;
+        [SerializeField] private CameraBobSettings settings;
 
         /// <summary>
         /// Seconds the head's slow-moving average takes to catch up: much longer than a step, much shorter than
@@ -28,10 +28,10 @@ namespace Deadfreight.Player
         /// </summary>
         private const float HeadMeanTime = 0.8f;
 
-        private PlayerState _state;
-        private PlayerMotor _motor;
-        private PlayerCameraController _camera;
-        private PlayerAnimator _body;
+        private PlayerSyncedState _state;
+        private PlayerMovement _motor;
+        private PlayerCamera _camera;
+        private PlayerLocomotionAnimation _body;
 
         private Vector3 _bob;             // eased footstep offset
         private float _bobRoll;
@@ -46,10 +46,10 @@ namespace Deadfreight.Player
 
         private void Awake()
         {
-            _state = GetComponent<PlayerState>();
-            _motor = GetComponent<PlayerMotor>();
-            _camera = GetComponent<PlayerCameraController>();
-            _body = GetComponent<PlayerAnimator>();
+            _state = GetComponent<PlayerSyncedState>();
+            _motor = GetComponent<PlayerMovement>();
+            _camera = GetComponent<PlayerCamera>();
+            _body = GetComponent<PlayerLocomotionAnimation>();
         }
 
         public override void OnNetworkSpawn()
@@ -59,7 +59,7 @@ namespace Deadfreight.Player
 
             if (settings == null)
             {
-                Debug.LogError("[PlayerHeadBob] No HeadBobSettings assigned. No head bob.", this);
+                Debug.LogError("[PlayerCameraBob] No CameraBobSettings assigned. No head bob.", this);
                 return;
             }
 
@@ -115,7 +115,7 @@ namespace Deadfreight.Player
             offset = Vector3.zero;
             roll = 0f;
             Transform root = _body.ModelRoot, head = _body.HeadBone, neck = _body.NeckBone;
-            if (root == null || head == null || neck == null) return;   // PlayerAnimator already logged it
+            if (root == null || head == null || neck == null) return;   // PlayerLocomotionAnimation already logged it
 
             Vector3 h = root.InverseTransformPoint(head.position);
             Vector3 n = root.InverseTransformPoint(neck.position);
@@ -135,7 +135,7 @@ namespace Deadfreight.Player
             roll = -(tilt - _headTiltMean);   // camera roll: positive z tips left
         }
 
-        /// <summary>From PlayerMotor (owner): we hit the ground falling at this speed (m/s).</summary>
+        /// <summary>From PlayerMovement (owner): we hit the ground falling at this speed (m/s).</summary>
         private void OnLanded(float fallSpeed)
         {
             if (fallSpeed < settings.minLandingSpeed) return;

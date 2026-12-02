@@ -18,25 +18,25 @@ namespace Deadfreight.Player
     ///   and pickups block the player like walls.
     /// - Rides whatever rigidbody it stands on (e.g. the wagon) by following how that body
     ///   actually moved, so it works on clients where vehicles are kinematic copies.
-    /// - Publishes movement/aim to PlayerState so remote players can animate.
+    /// - Publishes movement/aim to PlayerSyncedState so remote players can animate.
     /// </summary>
     [RequireComponent(typeof(KinematicCharacterMotor))]
-    [RequireComponent(typeof(PlayerState))]
-    public sealed class PlayerMotor : NetworkBehaviour, ICharacterController
+    [RequireComponent(typeof(PlayerSyncedState))]
+    public sealed class PlayerMovement : NetworkBehaviour, ICharacterController
     {
         [SerializeField] private MovementSettings settings;
 
-        /// <summary>Walk/run/sprint speeds etc. Read by PlayerAnimator to map speed to the locomotion blend.</summary>
+        /// <summary>Walk/run/sprint speeds etc. Read by PlayerLocomotionAnimation to map speed to the locomotion blend.</summary>
         public MovementSettings Settings => settings;
 
         [Tooltip("Turns the view when the ground you stand on turns (e.g. a wagon taking a corner)")]
         [SerializeField] private bool turnWithPlatform = true;
 
         private KinematicCharacterMotor _motor;
-        private PlayerState _state;
-        private PlayerCameraController _camera;
+        private PlayerSyncedState _state;
+        private PlayerAim _aim;
 
-        // Latest input (set every frame by PlayerInputController, used every physics step)
+        // Latest input (set every frame by PlayerInputRouter, used every physics step)
         private Vector2 _move;
         private float _yaw;
         private bool _jump, _run, _crouch;
@@ -63,14 +63,14 @@ namespace Deadfreight.Player
         // Held object: never collide with what we carry
         private Transform _held;
 
-        /// <summary>False while seated (PlayerSeating turns the motor off).</summary>
+        /// <summary>False while seated (PlayerRiding turns the motor off).</summary>
         public bool IsActive => _motor != null && _motor.enabled;
 
         private void Awake()
         {
             _motor = GetComponent<KinematicCharacterMotor>();
-            _state = GetComponent<PlayerState>();
-            _camera = GetComponent<PlayerCameraController>();
+            _state = GetComponent<PlayerSyncedState>();
+            _aim = GetComponent<PlayerAim>();
 
             _motor.CharacterController = this;
             _motor.InteractiveRigidbodyHandling = false; // we never push rigidbodies; see class summary
@@ -103,7 +103,7 @@ namespace Deadfreight.Player
         }
 
         // ============================================================
-        // INPUT (owner, every frame from PlayerInputController)
+        // INPUT (owner, every frame from PlayerInputRouter)
         // ============================================================
 
         /// <summary>Store this frame's input; KCC applies it in the next physics step. Also publishes state.</summary>
@@ -213,7 +213,7 @@ namespace Deadfreight.Player
         public void UpdateRotation(ref Quaternion currentRotation, float deltaTime)
         {
             // The root never rotates: the camera's yaw pivot turns the view, and
-            // PlayerAnimator turns the body model. Keep the capsule upright.
+            // PlayerLocomotionAnimation turns the body model. Keep the capsule upright.
             currentRotation = Quaternion.identity;
         }
 
@@ -294,8 +294,8 @@ namespace Deadfreight.Player
             float yaw = PlatformRotation.eulerAngles.y;
             float yawDelta = Mathf.DeltaAngle(_platformYaw, yaw);
             _platformYaw = yaw;
-            if (turnWithPlatform && _camera != null && Mathf.Abs(yawDelta) > 0.001f)
-                _camera.AddYaw(yawDelta);
+            if (turnWithPlatform && _aim != null && Mathf.Abs(yawDelta) > 0.001f)
+                _aim.AddYaw(yawDelta);
 
             Vector3 target = FromPlatformSpace(_platformLocalPos);
             return (target - _motor.TransientPosition) / dt;

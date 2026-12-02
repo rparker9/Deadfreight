@@ -9,14 +9,14 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// The player's gun in hand: whichever PlayerLoadout says (sidearm, long gun, or none). Lives on the Player
-    /// prefab; input comes from PlayerInputController.
+    /// prefab; input comes from PlayerInputRouter.
     ///
     /// Owner:  trigger -> predicted ammo/cooldown -> trace or spawn locally (instant feedback) -> RPC to server.
     /// Server: checks sender and seat here, then ShotValidator checks origin, fire rate, ammo and hits
     ///         -> applies damage -> RPC to others so they see the shot.
-    /// Every machine raises the events below; PlayerWeaponFx and the views turn them into flashes, tracers and kick.
+    /// Every machine raises the events below; PlayerWeaponFx and PlayerWeaponPose turn them into flashes, tracers and kick.
     ///
-    /// Hitscan is "client-reported, server-validated", the same idea as PlayerInteractor's reach check:
+    /// Hitscan is "client-reported, server-validated", the same idea as PlayerInteraction's reach check:
     /// the shooter says what it hit and the server checks the claim is plausible (near the hitbox,
     /// no wall in the way). It trusts clients more than a competitive shooter would, which is fine for co-op.
     ///
@@ -32,15 +32,14 @@ namespace Deadfreight.Player
     /// when its own copy of the reload finishes.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerState), typeof(PlayerLoadout))]
-    public sealed class PlayerWeapon : NetworkBehaviour
+    [RequireComponent(typeof(PlayerSyncedState), typeof(PlayerLoadout))]
+    public sealed class PlayerShooting : NetworkBehaviour
     {
         private const float MaxCatchUp = 0.25f;      // s, cap on projectile fast-forward
 
         [Header("References")]
         [Tooltip("Shot origin: the EyePoint on the camera rig's Pitch Pivot (it exists on every machine).")]
         [SerializeField] private EyePoint eye;
-        [SerializeField] private PlayerCameraController cameraController;
 
         [Header("Layers")]
         [Tooltip("What shots can hit: world + Hitbox layer")]
@@ -58,12 +57,14 @@ namespace Deadfreight.Player
         [SerializeField, Min(0)] private int burstAllowance = 2;
 
         // ---- All machines ----
-        private PlayerState _state;
+        private PlayerSyncedState _state;
         private PlayerLoadout _loadout;
-        private PlayerSeating _seating;
+        private PlayerRiding _riding;
         private PlayerWeaponFx _fx;   // optional: without it, shots work but show no flash/tracer/impact
+        private PlayerAim _aim;          // owner: recoil kicks it
+        private PlayerCamera _camera;    // owner: shots aim at what's under its crosshair
 
-        // ---- Synced presentation state (owner writes; the views read it) ----
+        // ---- Synced presentation state (owner writes; PlayerWeaponPose and the animation read it) ----
         private readonly NetworkVariable<bool> _aiming = new(
             false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<bool> _reloading = new(
@@ -92,7 +93,7 @@ namespace Deadfreight.Player
         private readonly ushort[] _serverSerial = new ushort[PlayerLoadout.SlotCount];
         private int _serverHand = PlayerLoadout.Holstered;
 
-        // ---- Events (for presentation: PlayerWeaponFx, WeaponViewThirdPerson, FirstPersonGunPose) ----
+        // ---- Events (for presentation: PlayerWeaponFx, PlayerUpperBodyAnimation, PlayerWeaponPose) ----
 
         /// <summary>A shot was fired (once per shot, not per pellet): on the owner when it fires,
         /// on everyone else when the server relays it.</summary>
@@ -139,7 +140,7 @@ namespace Deadfreight.Player
         private static float Progress(float start, float end) =>
             end > start ? Mathf.Clamp01((Time.time - start) / (end - start)) : 1f;
 
-        // ---- For the views (all machines) ----
+        // ---- For presentation (all machines) ----
         /// <summary>Aiming down sights (synced).</summary>
         public bool IsAiming => _aiming.Value;
         /// <summary>Reloading as everyone sees it: exact on the owner, synced for everyone else.</summary>
@@ -155,7 +156,7 @@ namespace Deadfreight.Player
             : 1f;
 
         /// <summary>The player's mode (on foot, driver, passenger). Seats are server-written, so this works everywhere.</summary>
-        private PlayerMode Mode => _seating != null ? _seating.Mode : PlayerMode.OnFoot;
+        private PlayerMode Mode => _riding != null ? _riding.Mode : PlayerMode.OnFoot;
 
         /// <summary>Gun out: has a weapon, hands free, and a mode that allows shooting. Works on every machine.</summary>
         public bool IsArmed
@@ -175,17 +176,17 @@ namespace Deadfreight.Player
 
         private void Awake()
         {
-            _state = GetComponent<PlayerState>();
+            _state = GetComponent<PlayerSyncedState>();
             _loadout = GetComponent<PlayerLoadout>();
             _loadout.ServerLoadedRounds = slot => _validators[slot] != null ? _validators[slot].Ammo : -1;
-            _seating = GetComponent<PlayerSeating>();
+            _riding = GetComponent<PlayerRiding>();
             _fx = GetComponent<PlayerWeaponFx>();
             if (_fx == null)
                 Debug.LogWarning($"{name}: no PlayerWeaponFx; shots will have no flash, tracers or impacts.", this);
-            if (cameraController == null)
-                cameraController = GetComponent<PlayerCameraController>();
+            _aim = GetComponent<PlayerAim>();
+            _camera = GetComponent<PlayerCamera>();
             if (eye == null)
-                Debug.LogError($"{name}: PlayerWeapon has no EyePoint assigned.", this);
+                Debug.LogError($"{name}: PlayerShooting has no EyePoint assigned.", this);
         }
 
         public override void OnNetworkSpawn()
@@ -254,7 +255,7 @@ namespace Deadfreight.Player
         }
 
         // ============================================================
-        // INPUT (owner, called by PlayerInputController)
+        // INPUT (owner, called by PlayerInputRouter)
         // ============================================================
 
         public void SetTrigger(bool held) => _triggerHeld = held;
@@ -411,8 +412,8 @@ namespace Deadfreight.Player
 
             Fired?.Invoke();
 
-            if (cameraController != null)
-                cameraController.AddRecoil(-Weapon.recoilPitch, Random.Range(-Weapon.recoilYaw, Weapon.recoilYaw));
+            if (_aim != null)
+                _aim.AddRecoil(-Weapon.recoilPitch, Random.Range(-Weapon.recoilYaw, Weapon.recoilYaw));
         }
 
         /// <summary>
@@ -421,8 +422,8 @@ namespace Deadfreight.Player
         /// </summary>
         private Vector3 GetAimPoint()
         {
-            Transform view = cameraController != null && cameraController.Camera != null
-                ? cameraController.Camera.transform
+            Transform view = _camera != null && _camera.Camera != null
+                ? _camera.Camera.transform
                 : eye != null ? eye.transform : transform;
             Vector3 forward = view.forward;
 

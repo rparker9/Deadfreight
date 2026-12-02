@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: PlanSettings
   m_EditorClassIdentifier: Assembly-CSharp::RegionSettings
   cellSize: 50
-  cellsX: 160
-  cellsY: 160
+  cellsX: 240
+  cellsY: 240
   borderWidth: 750
   entrySpan: 0.6
   startInset: 150

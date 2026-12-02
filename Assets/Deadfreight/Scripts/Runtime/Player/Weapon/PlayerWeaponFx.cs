@@ -7,20 +7,20 @@ namespace Deadfreight.Player
     /// <summary>
     /// What a shot looks and sounds like: muzzle flash, gunshot, tracers, impacts, and the reload sound.
     /// Runs on every machine.
-    /// Driven by PlayerWeapon's events; nothing here affects where shots go or what they hit.
+    /// Driven by PlayerShooting's events; nothing here affects where shots go or what they hit.
     ///
-    /// Also tracks the gun model's muzzle (WeaponViewThirdPerson reports it), so it knows where shots appear
+    /// Also tracks the gun model's muzzle (PlayerWeaponPose reports it), so it knows where shots appear
     /// to come from. There's one gun per player, the one in the body's hands, for everyone including you.
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerWeapon))]
+    [RequireComponent(typeof(PlayerShooting))]
     public sealed class PlayerWeaponFx : MonoBehaviour
     {
-        private PlayerWeapon _weapon;
+        private PlayerShooting _weapon;
 
         private Transform _muzzle;
 
-        private void Awake() => _weapon = GetComponent<PlayerWeapon>();
+        private void Awake() => _weapon = GetComponent<PlayerShooting>();
 
         private void OnEnable()
         {
@@ -37,7 +37,7 @@ namespace Deadfreight.Player
         }
 
         // ============================================================
-        // MUZZLE (reported by WeaponViewThirdPerson)
+        // MUZZLE (reported by PlayerUpperBodyAnimation)
         // ============================================================
 
         /// <summary>Called when a gun model spawns in the hands: its muzzle.</summary>

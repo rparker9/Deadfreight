@@ -13,8 +13,8 @@ using Unity.Netcode;
 namespace Deadfreight.UI
 {
     /// <summary>
-    /// Displays prompts and ammo for the local player. Reads state directly from the local PlayerInteractor /
-    /// PlayerWeapon each frame. Finds them through LocalPlayer when the local player spawns.
+    /// Displays prompts and ammo for the local player. Reads state directly from the local PlayerInteraction /
+    /// PlayerShooting each frame. Finds them through LocalPlayer when the local player spawns.
     ///
     /// Two kinds of prompt, shown separately:
     ///   Target prompt - what you're looking at ("Pick up", "Board"). Shown while you look at it.
@@ -80,9 +80,9 @@ namespace Deadfreight.UI
         [SerializeField] private TMP_Text ammoText;
         [SerializeField] private KeyIconSet keyIcons;
 
-        private PlayerInteractor _interactor;
-        private PlayerWeapon _weapon;
-        private PlayerInputController _input;
+        private PlayerInteraction _interactor;
+        private PlayerShooting _weapon;
+        private PlayerInputRouter _input;
         private Camera _camera;          // the local player's main camera, for projecting the target
         private Canvas _canvas;
 
@@ -120,10 +120,10 @@ namespace Deadfreight.UI
 
         private void OnLocalPlayerSpawned(NetworkObject player)
         {
-            _interactor = player.GetComponent<PlayerInteractor>();
-            _weapon = player.GetComponent<PlayerWeapon>();
-            _input = player.GetComponent<PlayerInputController>();
-            _camera = player.TryGetComponent(out PlayerCameraController cam) ? cam.Camera : null;
+            _interactor = player.GetComponent<PlayerInteraction>();
+            _weapon = player.GetComponent<PlayerShooting>();
+            _input = player.GetComponent<PlayerInputRouter>();
+            _camera = player.TryGetComponent(out PlayerCamera cam) ? cam.Camera : null;
             _keysResolved = false;
             _hintContext = ModeContext.None;
         }
@@ -327,7 +327,7 @@ namespace Deadfreight.UI
         // ============================================================
 
         /// <summary>
-        /// Once the player's input exists (it's created in PlayerInputController.OnNetworkSpawn, which can run
+        /// Once the player's input exists (it's created in PlayerInputRouter.OnNetworkSpawn, which can run
         /// after LocalPlayer fires), look up which key each action is bound to.
         /// </summary>
         private void ResolveKeys()

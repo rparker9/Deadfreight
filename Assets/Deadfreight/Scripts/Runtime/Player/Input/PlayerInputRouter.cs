@@ -8,18 +8,18 @@ namespace Deadfreight.Player
 {
     /// <summary>
     /// OWNER-ONLY: The single source of input for the local player.
-    /// Each frame it reads one PlayerInputFrame, turns the camera, then hands the input to the current
+    /// Each frame it reads one PlayerInputFrame, turns your aim (PlayerAim), then hands the input to the current
     /// PlayerMode (on foot, driver, passenger), which decides what each key does.
     /// </summary>
-    [RequireComponent(typeof(PlayerMotor))]
-    public sealed class PlayerInputController : NetworkBehaviour
+    [RequireComponent(typeof(PlayerMovement))]
+    public sealed class PlayerInputRouter : NetworkBehaviour
     {
         private PlayerControls _controls;
-        private PlayerMotor _motor;
-        private PlayerCameraController _camera;
-        private PlayerInteractor _interactor;
-        private PlayerSeating _seat;
-        private PlayerWeapon _weapon;
+        private PlayerMovement _motor;
+        private PlayerAim _aim;
+        private PlayerInteraction _interactor;
+        private PlayerRiding _seat;
+        private PlayerShooting _weapon;
         private PlayerLoadout _loadout;
 
         /// <summary>One scroll swaps once: a trackpad sends many small scrolls in a row.</summary>
@@ -42,11 +42,11 @@ namespace Deadfreight.Player
                 return;
             }
 
-            _motor = GetComponent<PlayerMotor>();
-            _camera = GetComponent<PlayerCameraController>();
-            _interactor = GetComponent<PlayerInteractor>();
-            _seat = GetComponent<PlayerSeating>();
-            _weapon = GetComponent<PlayerWeapon>();
+            _motor = GetComponent<PlayerMovement>();
+            _aim = GetComponent<PlayerAim>();
+            _interactor = GetComponent<PlayerInteraction>();
+            _seat = GetComponent<PlayerRiding>();
+            _weapon = GetComponent<PlayerShooting>();
             _loadout = GetComponent<PlayerLoadout>();
 
             _controls = new PlayerControls();
@@ -90,8 +90,8 @@ namespace Deadfreight.Player
             PlayerInputFrame input = blocked ? default : PlayerInputFrame.Read(_controls.Gameplay);
 
             // Camera first so the interaction raycast uses this frame's view.
-            if (!blocked && _camera != null)
-                _camera.ApplyLook(input.Look, Time.deltaTime);
+            if (!blocked && _aim != null)
+                _aim.ApplyLook(input.Look, Time.deltaTime);
 
             switch (_seat != null ? _seat.Mode : PlayerMode.OnFoot)
             {
@@ -177,8 +177,8 @@ namespace Deadfreight.Player
         private void StandStill() =>
             _motor.Move(Vector2.zero, Yaw, Pitch, false, false, false, Time.deltaTime);
 
-        private float Yaw => _camera != null ? _camera.WorldYaw : transform.eulerAngles.y;
-        private float Pitch => _camera != null ? _camera.PitchDegrees : 0f;
+        private float Yaw => _aim != null ? _aim.WorldYaw : transform.eulerAngles.y;
+        private float Pitch => _aim != null ? _aim.PitchDegrees : 0f;
 
         // ============================================================
         // PAUSE

@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 1094913321762389420}
   - component: {fileID: 1165596923929477067}
   - component: {fileID: 749216382493478057}
+  - component: {fileID: 8482177694023562532}
   - component: {fileID: 7672420752586634341}
   - component: {fileID: 5028880458671205347}
   - component: {fileID: 1744349384822415783}
@@ -400,6 +401,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputController
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &8482177694023562532
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2e48f210be336942b2713202e3d0e7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.PlayerCamera
+  ShowTopMostFoldoutHeaderGroup: 1
+  playerCamera: {fileID: 737431419235216918}
+  nearClip: 0.05
+  thirdPersonCollisionRadius: 0.25
+  thirdPersonCollisionMask:
+    serializedVersion: 2
+    m_Bits: 777
+  viewBlendTime: 0.35
 --- !u!114 &7672420752586634341
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413,7 +434,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraController
   ShowTopMostFoldoutHeaderGroup: 1
-  playerCamera: {fileID: 737431419235216918}
   yawPivot: {fileID: 2532306446387395508}
   pitchPivot: {fileID: 7434056311138554393}
   lookSensitivityX: 0.1
@@ -424,11 +444,6 @@ MonoBehaviour:
   seatViewSmoothing: 0.03
   recoilSnappiness: 25
   recoilReturnSpeed: 8
-  thirdPersonCollisionRadius: 0.25
-  thirdPersonCollisionMask:
-    serializedVersion: 2
-    m_Bits: 257
-  viewBlendTime: 0.35
 --- !u!114 &5028880458671205347
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -460,7 +475,6 @@ MonoBehaviour:
   viewPosition: {fileID: 6044788061449637261}
   headAimTarget: {fileID: 8394587369324738337}
   aimDistance: 10
-  aimSmoothSpeed: 15
   blendSpeed: 4
 --- !u!114 &1225531027342097268
 MonoBehaviour:
@@ -491,7 +505,6 @@ MonoBehaviour:
   obstaclePadding: 0.15
   ignoreHeldCollision: 1
   throwImpulse: 1000
-  cameraController: {fileID: 7672420752586634341}
   eye: {fileID: 5164063342185096184}
 --- !u!114 &5547614053976650160
 MonoBehaviour:
@@ -557,7 +570,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
   eye: {fileID: 5164063342185096184}
-  cameraController: {fileID: 7672420752586634341}
   hitMask:
     serializedVersion: 2
     m_Bits: 833
@@ -645,19 +657,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponViewThirdPerson
   ShowTopMostFoldoutHeaderGroup: 1
   animator: {fileID: 1213354612960059830}
-  handSocket: {fileID: 4242657956937025821}
   spineBones:
   - {fileID: 1012804521504090315}
   - {fileID: 5842162860191693859}
   - {fileID: 4947428896682019912}
   head: {fileID: 1178269319564896591}
-  aimDistance: 20
-  maxBodyYaw: 80
-  holdAimFollow: 1
-  maxCorrection: 75
-  aimSmoothSpeed: 15
-  blendSpeed: 6
-  ownerSpinePitch: 0.5
+  spinePitch: 0.5
+  maxChestPitch: 40
   upperBodyLayer: Upper Body
   weaponTypeParam: WeaponType
   isAimingParam: IsAiming
@@ -698,13 +704,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.TrueFirstPersonView
   ShowTopMostFoldoutHeaderGroup: 1
-  cameraController: {fileID: 7672420752586634341}
   head: {fileID: 1178269319564896591}
   eyeOffset: {x: 0, y: 0.08, z: 0.1}
-  horizontalFollow: 1
-  verticalFollow: 1
   smoothing: 0.1
-  nearClip: 0.05
+  aimSmoothSpeed: 15
 --- !u!114 &-4944683032109818304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -718,6 +721,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.FirstPersonGunPose
   ShowTopMostFoldoutHeaderGroup: 1
+  handSocket: {fileID: 4242657956937025821}
+  drawBlendSpeed: 6
   poseBlendTime: 0.15
   sprintPosition: {x: 0.03, y: -0.06, z: -0.06}
   sprintRotation: {x: 20, y: -25, z: 10}

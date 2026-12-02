@@ -10,20 +10,22 @@ namespace Deadfreight.Player
     /// Puts this player in their vehicle seat. Runs on EVERY machine:
     /// each one places seated players at the seat locally, so riders never jitter.
     ///
-    /// Owner only: sends driver input and exit requests, and keeps the camera relative to the seat.
-    /// Runs before the camera (execution order) so the view uses this frame's seat position.
+    /// Owner only: sends driver input and exit requests, keeps your aim relative to the seat (PlayerAim), and
+    /// runs the third-person seat camera (PlayerCamera). Runs before both (execution order) so they use this
+    /// frame's seat position.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    [RequireComponent(typeof(PlayerState))]
-    public sealed class PlayerSeating : NetworkBehaviour
+    [RequireComponent(typeof(PlayerSyncedState))]
+    public sealed class PlayerRiding : NetworkBehaviour
     {
         [Tooltip("Driver input sends per second")]
         [Unit("Hz")][SerializeField] private float inputSendRate = 20f;
 
-        private PlayerState _state;
+        private PlayerSyncedState _state;
         private KinematicCharacterMotor _motor;
         private Collider _capsule;
-        private PlayerCameraController _camera;
+        private PlayerAim _aim;          // owner: aim relative to the seat
+        private PlayerCamera _camera;    // owner: the third-person seat camera
 
         private VehicleSeating _vehicle;
         private Rigidbody _vehicleBody;
@@ -54,14 +56,15 @@ namespace Deadfreight.Player
 
         private void Awake()
         {
-            _state = GetComponent<PlayerState>();
+            _state = GetComponent<PlayerSyncedState>();
             _motor = GetComponent<KinematicCharacterMotor>();
             _capsule = GetComponent<CapsuleCollider>();
-            _camera = GetComponent<PlayerCameraController>();
+            _aim = GetComponent<PlayerAim>();
+            _camera = GetComponent<PlayerCamera>();
         }
 
         // ============================================================
-        // OWNER INPUT API (called by PlayerInputController)
+        // OWNER INPUT API (called by PlayerInputRouter)
         // ============================================================
 
         /// <summary>
@@ -119,12 +122,12 @@ namespace Deadfreight.Player
         private float ComputeSteer(out float drift)
         {
             drift = 0f;
-            if (_seat.Steering == VehicleSeat.SteerMode.Keys || _camera == null)
+            if (_seat.Steering == VehicleSeat.SteerMode.Keys || _aim == null)
                 return _steer;
 
             /// Free look: steer back to the held heading instead (so it keeps straight), and never drift.
             float vehicleYaw = _seat.Vehicle.eulerAngles.y;
-            float targetYaw = _freeLook ? _heldYaw : _camera.WorldYaw;
+            float targetYaw = _freeLook ? _heldYaw : _aim.WorldYaw;
             float offset = Mathf.DeltaAngle(vehicleYaw, targetYaw);
             float steer = Mathf.Clamp(offset / Mathf.Max(1f, _seat.CameraSteerFullAngle), -1f, 1f);
 
@@ -141,25 +144,25 @@ namespace Deadfreight.Player
 
             // Every machine: pin the player to the seat, eyes at the seat's height.
             transform.position = _seat.transform.position;
-            if (_camera != null) _camera.SetEyeHeight(_seat.EyeHeight);
+            if (_aim != null) _aim.SetEyeHeight(_seat.EyeHeight);
 
-            if (!IsOwner || _camera == null) return;
+            if (!IsOwner || _aim == null || _camera == null) return;
 
             if (_seat.ThirdPerson)
             {
                 // Halo-style: free world-space orbit around the vehicle.
-                _camera.SetReference(null);
+                _aim.SetReference(null);
                 _camera.SetThirdPerson(_seat.CameraFocusPoint, _seat.CameraDistance, _vehicleBody);
             }
             else
             {
                 // First person: view is relative to the seat.
                 _camera.ClearThirdPerson();
-                _camera.SetReference(_seat.ViewReference, _seat.YawLimit);
+                _aim.SetReference(_seat.ViewReference, _seat.YawLimit);
             }
         }
 
-        /// <summary>Reacts to the server's seat assignment (PlayerState) changing.</summary>
+        /// <summary>Reacts to the server's seat assignment (PlayerSyncedState) changing.</summary>
         private void ResolveSeat()
         {
             int index = _state.SeatIndex.Value;
@@ -192,8 +195,8 @@ namespace Deadfreight.Player
             _brake = _freeLook = false;
 
             // Third person starts behind the vehicle, looking slightly down.
-            if (IsOwner && _camera != null && _seat.ThirdPerson)
-                _camera.SetAngles(_seat.Vehicle.eulerAngles.y, 12f);
+            if (IsOwner && _aim != null && _seat.ThirdPerson)
+                _aim.SetAngles(_seat.Vehicle.eulerAngles.y, 12f);
         }
 
         private void OnExitSeat(VehicleSeat previous)
@@ -206,16 +209,13 @@ namespace Deadfreight.Player
                     else transform.position = previous.ExitPoint.position;
                 }
 
-                if (_camera != null)
-                {
-                    _camera.ClearThirdPerson();
-                    _camera.SetReference(null);
-                }
+                if (_camera != null) _camera.ClearThirdPerson();
+                if (_aim != null) _aim.SetReference(null);
             }
 
             if (_capsule != null) _capsule.enabled = true;
             if (IsOwner && _motor != null) _motor.enabled = true;
-            if (_camera != null) _camera.SetEyeHeight(null);   // standing eye height again
+            if (_aim != null) _aim.SetEyeHeight(null);   // standing eye height again
         }
 
         /// <summary>The vehicle's velocity, measured from how far it moved this frame and smoothed.</summary>

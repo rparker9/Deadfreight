@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// One frame of the local player's input, read once by PlayerInputController.
+    /// One frame of the local player's input, read once by PlayerInputRouter.
     /// Plain data: default(PlayerInputFrame) means "no input" (used while paused).
     /// </summary>
     public struct PlayerInputFrame

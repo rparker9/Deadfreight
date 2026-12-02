@@ -7,7 +7,7 @@ using Deadfreight.Core;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// Presentation only: drives the character Animator and body rotation from PlayerState.
+    /// Presentation only: drives the character Animator and body rotation from PlayerSyncedState.
     ///
     /// - Every player, on every machine: full locomotion, every frame.
     /// - Your own player: the same body, seen from inside (true first person). Renderers in Shadows Only For
@@ -21,8 +21,8 @@ namespace Deadfreight.Player
     /// Everything is read from synced state every frame, so late joiners are correct immediately.
     /// Missing optional Animator parameters are skipped quietly.
     /// </summary>
-    [RequireComponent(typeof(PlayerState), typeof(PlayerMotor))]
-    public sealed class PlayerAnimator : NetworkBehaviour
+    [RequireComponent(typeof(PlayerSyncedState), typeof(PlayerMovement))]
+    public sealed class PlayerLocomotionAnimation : NetworkBehaviour
     {
         [Header("Character Model")]
         [Tooltip("Character visual root: rotates to face the aim direction (or the seat)")]
@@ -48,7 +48,7 @@ namespace Deadfreight.Player
         [Tooltip("Float: clip playback rate, so feet match the ground (use as the Locomotion state's Speed Multiplier)")]
         [SerializeField] private string locomotionSpeedParam = "LocomotionSpeed";
 
-        [Header("Locomotion (walk, run and sprint speeds come from PlayerMotor's MovementSettings)")]
+        [Header("Locomotion (walk, run and sprint speeds come from PlayerMovement's MovementSettings)")]
         [Tooltip("The forward walk clip WITH root motion (Walk01_Forward [RM]). Only its travel speed is read, so " +
                  "playback can match ground speed; the blend tree keeps using the in-place clips.")]
         [SerializeField] private AnimationClip walkClip;
@@ -98,8 +98,8 @@ namespace Deadfreight.Player
         public Transform NeckBone { get; private set; }
 
         private Animator _animator;
-        private PlayerState _state;
-        private PlayerSeating _seating;
+        private PlayerSyncedState _state;
+        private PlayerRiding _riding;
         private MovementSettings _movement;
         private float _walkClipSpeed, _runClipSpeed, _sprintClipSpeed;   // m/s, read from the [RM] clips
 
@@ -122,12 +122,12 @@ namespace Deadfreight.Player
         private void Awake()
         {
             var _animators = GetComponentsInChildren<Animator>();
-            _state = GetComponent<PlayerState>();
-            _seating = GetComponent<PlayerSeating>();
+            _state = GetComponent<PlayerSyncedState>();
+            _riding = GetComponent<PlayerRiding>();
 
             if (_animators == null || _animators.Length == 0)
             {
-                Debug.LogError($"[PlayerAnimator] No Animator under {name}.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] No Animator under {name}.", this);
                 return;
             }
 
@@ -146,7 +146,7 @@ namespace Deadfreight.Player
             
             if (_animator == null)
             {
-                Debug.LogError($"[PlayerAnimator] No Animator with the 'Player' tag under {name}.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] No Animator with the 'Player' tag under {name}.", this);
                 return;
             }
 
@@ -164,11 +164,11 @@ namespace Deadfreight.Player
 
             _locomotionHash = Animator.StringToHash(locomotionState);
             if (!_animator.HasState(0, _locomotionHash))
-                Debug.LogError($"[PlayerAnimator] No '{locomotionState}' state on the Animator's base layer: no footsteps or head bob.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] No '{locomotionState}' state on the Animator's base layer: no footsteps or head bob.", this);
 
-            _movement = GetComponent<PlayerMotor>().Settings;
+            _movement = GetComponent<PlayerMovement>().Settings;
             if (_movement == null)
-                Debug.LogError($"[PlayerAnimator] PlayerMotor on {name} has no MovementSettings: no locomotion.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] PlayerMovement on {name} has no MovementSettings: no locomotion.", this);
 
             _walkClipSpeed = ClipSpeed(walkClip, "Walk Clip");
             _runClipSpeed = ClipSpeed(runClip, "Run Clip");
@@ -180,7 +180,7 @@ namespace Deadfreight.Player
                 NeckBone = _animator.GetBoneTransform(HumanBodyBones.Neck);
             }
             if (HeadBone == null || NeckBone == null)
-                Debug.LogError($"[PlayerAnimator] {name}: the body has no humanoid Head and Neck bones.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] {name}: the body has no humanoid Head and Neck bones.", this);
         }
 
         public override void OnNetworkSpawn()
@@ -344,14 +344,14 @@ namespace Deadfreight.Player
         {
             if (clip == null)
             {
-                Debug.LogError($"[PlayerAnimator] {name}: no {field}, so feet will slide at that gait.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] {name}: no {field}, so feet will slide at that gait.", this);
                 return 0f;
             }
 
             Vector3 v = clip.averageSpeed;
             float speed = new Vector2(v.x, v.z).magnitude;
             if (speed < 0.01f)
-                Debug.LogError($"[PlayerAnimator] {name}: {field} '{clip.name}' doesn't travel. Use the [RM] (root motion) version.", this);
+                Debug.LogError($"[PlayerLocomotionAnimation] {name}: {field} '{clip.name}' doesn't travel. Use the [RM] (root motion) version.", this);
             return speed;
         }
 
@@ -361,7 +361,7 @@ namespace Deadfreight.Player
         private void ApplyPoses()
         {
             bool holding = _state.HeldObject.Value.TryGet(out NetworkObject held) && held != null;
-            bool seated = _seating != null && _seating.IsSeated;
+            bool seated = _riding != null && _riding.IsSeated;
 
             if (_holdPose != 0) _animator.SetInteger(_holdPose, holding ? 1 : 0);
             SetBool(_isSeated, seated);
@@ -374,7 +374,7 @@ namespace Deadfreight.Player
         {
             if (characterModelRoot == null) return;
 
-            VehicleSeat seat = _seating != null ? _seating.CurrentSeat : null;
+            VehicleSeat seat = _riding != null ? _riding.CurrentSeat : null;
             Quaternion target = seat != null ? seat.transform.rotation : _state.BodyRotation;
 
             if (seat != null || instant || bodyRotationSpeed <= 0f)
@@ -399,8 +399,8 @@ namespace Deadfreight.Player
             foreach (var p in _animator.parameters)
                 if (p.name == paramName) return p.nameHash;
 
-            if (required) Debug.LogError($"[PlayerAnimator] Animator is missing required parameter '{paramName}'.", this);
-            else Debug.LogWarning($"[PlayerAnimator] Animator has no '{paramName}' parameter; it will be skipped.", this);
+            if (required) Debug.LogError($"[PlayerLocomotionAnimation] Animator is missing required parameter '{paramName}'.", this);
+            else Debug.LogWarning($"[PlayerLocomotionAnimation] Animator has no '{paramName}' parameter; it will be skipped.", this);
             return 0;
         }
     }

@@ -11,13 +11,13 @@ namespace Deadfreight.Player
     /// Also carries a held Pickup: E drops, Q throws.
     ///
     /// One path for everything: picking up is just the Pickup's interaction.
-    /// Input comes from PlayerInputController. The HUD reads two kinds of prompt:
+    /// Input comes from PlayerInputRouter. The HUD reads two kinds of prompt:
     ///   LookTarget  - the thing you're looking at (its Verb and PromptPoint): "Pick up", "Board", "Use".
     ///   ModeActions - what you can do because of what you're doing: "Get out", "Drop", "Throw".
     /// </summary>
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(PlayerState))]
-    public sealed class PlayerInteractor : NetBehaviour, IInteractor
+    [RequireComponent(typeof(PlayerSyncedState))]
+    public sealed class PlayerInteraction : NetBehaviour, IInteractor
     {
         [Header("Reach")]
         [Tooltip("Extra range the server allows on top of each Interactable's Interact Range: the server sees " +
@@ -43,7 +43,6 @@ namespace Deadfreight.Player
         [SerializeField] private float throwImpulse = 6.5f;
 
         [Header("References")]
-        [SerializeField] private PlayerCameraController cameraController;
         [Tooltip("Where reach is measured from on the server: the EyePoint on the camera rig's Pitch Pivot")]
         [SerializeField] private EyePoint eye;
 
@@ -69,8 +68,9 @@ namespace Deadfreight.Player
         private readonly List<ModeAction> _modeActions = new(2);
 
         // ---- All machines ----
-        private PlayerState _state;
-        private Pickup _held;                 // what we're holding (from PlayerState.HeldObject)
+        private PlayerSyncedState _state;
+        private PlayerCamera _camera;   // owner: what you're looking at
+        private Pickup _held;                 // what we're holding (from PlayerSyncedState.HeldObject)
         private Pickup _ignoringCollisionWith;
 
         // ============================================================
@@ -79,11 +79,10 @@ namespace Deadfreight.Player
 
         private void Awake()
         {
-            _state = GetComponent<PlayerState>();
-            if (cameraController == null)
-                cameraController = GetComponent<PlayerCameraController>();
+            _state = GetComponent<PlayerSyncedState>();
+            _camera = GetComponent<PlayerCamera>();
             if (eye == null)
-                Debug.LogError($"{name}: PlayerInteractor has no EyePoint assigned.", this);
+                Debug.LogError($"{name}: PlayerInteraction has no EyePoint assigned.", this);
         }
 
         public override void OnNetworkSpawn()
@@ -100,7 +99,7 @@ namespace Deadfreight.Player
 
         private void Update()
         {
-            if (!IsOwner || cameraController == null || cameraController.Camera == null) return;
+            if (!IsOwner || _camera == null || _camera.Camera == null) return;
 
             _lookedAt = _state.IsSeated ? null : FindLookedAt();
             UpdateModeActions();
@@ -113,7 +112,7 @@ namespace Deadfreight.Player
         }
 
         // ============================================================
-        // INPUT (owner, called by PlayerInputController)
+        // INPUT (owner, called by PlayerInputRouter)
         // ============================================================
 
         /// <summary>E: use what you're looking at, otherwise drop what you're holding.</summary>
@@ -142,7 +141,7 @@ namespace Deadfreight.Player
         /// </summary>
         private Interactable FindLookedAt()
         {
-            Transform cam = cameraController.Camera.transform;
+            Transform cam = _camera.Camera.transform;
             Vector3 origin = cam.position;
             Vector3 forward = cam.forward;
             Vector3 eyePos = eye.Position;   // range is measured from here, same as the server
@@ -236,7 +235,7 @@ namespace Deadfreight.Player
 
         private Vector3 ComputeCarryTarget()
         {
-            Transform cam = cameraController.Camera.transform;
+            Transform cam = _camera.Camera.transform;
             float dist = carryDistance;
 
             if (clampToObstacles)

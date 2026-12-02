@@ -4,7 +4,7 @@ namespace Deadfreight.Vehicles
 {
     /// <summary>
     /// Something that can sit in a VehicleSeat. The seat assignment is synced state that lives on the
-    /// occupant (today the Player's PlayerState); the server writes it through this interface, so the
+    /// occupant (today the Player's PlayerSyncedState); the server writes it through this interface, so the
     /// Vehicles code never depends on the Player code.
     /// </summary>
     public interface ISeatOccupant

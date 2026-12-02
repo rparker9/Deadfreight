@@ -4,9 +4,9 @@ using Deadfreight.Combat;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// SERVER ONLY: the server's rules for one gun a player carries. Plain C#, owned by PlayerWeapon (one per slot).
+    /// SERVER ONLY: the server's rules for one gun a player carries. Plain C#, owned by PlayerShooting (one per slot).
     /// Keeps the server's own copy of ammo, reload and fire rate, and checks each claim a client sends.
-    /// Knows nothing about networking: PlayerWeapon checks who sent a shot, this checks whether it's plausible.
+    /// Knows nothing about networking: PlayerShooting checks who sent a shot, this checks whether it's plausible.
     /// </summary>
     public sealed class ShotValidator
     {
