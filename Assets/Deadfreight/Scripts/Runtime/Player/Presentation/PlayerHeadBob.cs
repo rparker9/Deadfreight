@@ -7,14 +7,13 @@ namespace Deadfreight.Player
     /// OWNER-ONLY, PRESENTATION ONLY: moves the first-person camera with your body. Footstep bob, a lean when
     /// strafing, and a dip when you land (deeper the faster you fell). Settings in HeadBobSettings.
     ///
-    /// The bob is your hidden body's own head movement (PlayerAnimator animates it even in first person), so its
-    /// size, timing and shape come from the animations: it dips as each foot touches down, in step with your
-    /// footstep sounds and the arms, and matches what other players see your body do.
+    /// The bob is your body's own head movement, so its size, timing and shape come from the animations: it dips
+    /// as each foot touches down, in step with your footstep sounds, and matches what other players see.
+    /// Note: TrueFirstPersonView already moves the camera with the head, so this bob comes on top of that
+    /// (HeadBobSettings Strength is an extra share, not the whole bob). Strafe lean and landing dip are only here.
     ///
     /// It only hands an offset to PlayerCameraController (SetViewOffset), which applies it in first person.
     /// The EyePoint never moves, so shots, reach and what other players see are unaffected.
-    /// The first-person arms are drawn by their own camera at the origin, which copies only rotation:
-    /// they tilt with the view but don't bob with it (their clips have their own bob, on the same stride clock).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerState), typeof(PlayerMotor), typeof(PlayerCameraController))]
@@ -107,7 +106,7 @@ namespace Deadfreight.Player
         }
 
         /// <summary>
-        /// Your hidden body's head movement, measured from its root (so walking and turning don't count), minus
+        /// Your body's head movement, measured from its root (so walking and turning don't count), minus
         /// its slow-moving average (so leaning into a run or crouching lower doesn't count either). What's left is
         /// the per-step bounce and sway, and the idle's breathing when still. Roll is the head's tilt, neck to head.
         /// </summary>

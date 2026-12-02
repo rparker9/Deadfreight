@@ -5,10 +5,11 @@ using UnityEngine.Animations.Rigging;
 namespace Deadfreight.Player
 {
     /// <summary>
-    /// CLIENT-ONLY (Non-Owner): Makes remote players' heads look where they're aiming.
-    /// Arms are handled by animation poses (see PlayerAnimator), not IK.
+    /// EVERY BODY, presentation: turns the head (Multi-Aim rig) toward where the body is looking. Uses
+    /// TrueFirstPersonView's aim, the same one the gun follows: exact for you, smoothed synced aim for others.
+    /// Seated, it fades out and leaves the head to the animation.
     /// </summary>
-    [RequireComponent(typeof(PlayerState))]
+    [RequireComponent(typeof(PlayerState), typeof(TrueFirstPersonView))]
     public sealed class PlayerHeadLook : NetworkBehaviour
     {
         [Header("Rig")]
@@ -22,37 +23,28 @@ namespace Deadfreight.Player
         [Header("Settings")]
         [SerializeField] private float aimDistance = 10f;
 
-        [Tooltip("How fast the head aim target moves toward the synced aim (degrees/second, 0 = instant)")]
-        [SerializeField] private float aimSmoothSpeed = 15f;
-
         [Tooltip("How fast head look fades in/out when getting in or out of a seat (per second)")]
         [SerializeField] private float blendSpeed = 4f;
 
         private PlayerState _state;
-        private float _pitch;
-        private float _yaw;
+        private TrueFirstPersonView _eyes;
 
         private void Awake()
         {
             _state = GetComponent<PlayerState>();
+            _eyes = GetComponent<TrueFirstPersonView>();
             if (lookRig == null)
                 lookRig = GetComponentInChildren<Rig>();
         }
 
         public override void OnNetworkSpawn()
         {
-            // Owner can't see their own body; no need to aim it.
-            if (IsOwner)
-            {
-                if (lookRig != null) lookRig.weight = 0f;
-                enabled = false;
-                return;
-            }
+            if (lookRig == null || viewPosition == null || headAimTarget == null)
+                Debug.LogError($"[PlayerHeadLook] {name}: needs Look Rig, View Position and Head Aim Target. " +
+                               "The head won't follow the aim.", this);
 
-            // Anyone who joins while a player is already seated starts with head look off:
-            if (lookRig != null) lookRig.weight = _state.IsSeated ? 0f : 1f; // late joiners: already seated
-            _pitch = _state.AimPitch.Value;
-            _yaw = _state.AimYaw.Value;
+            // Anyone who joins while a player is already seated starts with head look off.
+            if (lookRig != null) lookRig.weight = _state.IsSeated ? 0f : 1f;
         }
 
         private void LateUpdate()
@@ -64,13 +56,8 @@ namespace Deadfreight.Player
             if (lookRig != null)
                 lookRig.weight = Mathf.MoveTowards(lookRig.weight, targetWeight, blendSpeed * Time.deltaTime);
 
-            // Smooth toward the synced aim (DeltaAngle handles 359° -> 1° wrapping).
-            float t = aimSmoothSpeed > 0f ? 1f - Mathf.Exp(-aimSmoothSpeed * Time.deltaTime) : 1f;
-            _pitch = Mathf.Lerp(_pitch, _state.AimPitch.Value, t);
-            _yaw += Mathf.DeltaAngle(_yaw, _state.AimYaw.Value) * t;
-
-            Vector3 dir = Quaternion.Euler(_pitch, _yaw, 0f) * Vector3.forward;
-            headAimTarget.position = viewPosition.position + dir * aimDistance;
+            // The target is used by the rig in the next animation pass.
+            headAimTarget.position = viewPosition.position + _eyes.AimRotation * Vector3.forward * aimDistance;
         }
     }
 }

@@ -92,7 +92,7 @@ namespace Deadfreight.Player
         private readonly ushort[] _serverSerial = new ushort[PlayerLoadout.SlotCount];
         private int _serverHand = PlayerLoadout.Holstered;
 
-        // ---- Events (for presentation: PlayerWeaponFx, the views, later the first-person arms) ----
+        // ---- Events (for presentation: PlayerWeaponFx, WeaponViewThirdPerson, FirstPersonGunPose) ----
 
         /// <summary>A shot was fired (once per shot, not per pellet): on the owner when it fires,
         /// on everyone else when the server relays it.</summary>
@@ -102,7 +102,7 @@ namespace Deadfreight.Player
         public event Action<ShotHit[]> HitscanShot;
 
         /// <summary>A reload started: on the owner when it's pressed, on everyone else when the synced
-        /// reloading state arrives. (Like Fired. The first-person arms only listen on the owner.)</summary>
+        /// reloading state arrives. (Like Fired.)</summary>
         public event Action ReloadStarted;
 
         // ---- For the HUD (owner) ----
@@ -130,8 +130,8 @@ namespace Deadfreight.Player
         public bool CanSwitch => !IsReloading;
 
         /// <summary>
-        /// OWNER: the put-away and draw clocks, 0..1 (1 when not happening). The first-person arms' Hide and Draw
-        /// clips follow them, so a gun's Draw Time alone sets how long each takes.
+        /// OWNER: the put-away and draw clocks, 0..1 (1 when not happening), for draw/put-away animations to follow,
+        /// so a gun's Draw Time alone sets how long each takes. Nothing reads them yet (the body has no draw clips).
         /// </summary>
         public float DrawProgress => Progress(_drawStartTime, _drawEndTime);
         public float HolsterProgress => Progress(_holsterStartTime, _holsterEndTime);

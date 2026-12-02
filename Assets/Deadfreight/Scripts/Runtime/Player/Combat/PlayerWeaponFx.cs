@@ -9,8 +9,8 @@ namespace Deadfreight.Player
     /// Runs on every machine.
     /// Driven by PlayerWeapon's events; nothing here affects where shots go or what they hit.
     ///
-    /// Also tracks the spawned gun models' muzzles (the views report them), so it knows where shots
-    /// appear to come from: your first-person gun for you, the body's gun for everyone else.
+    /// Also tracks the gun model's muzzle (WeaponViewThirdPerson reports it), so it knows where shots appear
+    /// to come from. There's one gun per player, the one in the body's hands, for everyone including you.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerWeapon))]
@@ -18,9 +18,7 @@ namespace Deadfreight.Player
     {
         private PlayerWeapon _weapon;
 
-        private Transform _viewMuzzle;
-        private Transform _viewMuzzleWorld;   // where your gun's muzzle appears in the world (see WeaponViewFirstPerson)
-        private Transform _bodyMuzzle;
+        private Transform _muzzle;
 
         private void Awake() => _weapon = GetComponent<PlayerWeapon>();
 
@@ -39,43 +37,17 @@ namespace Deadfreight.Player
         }
 
         // ============================================================
-        // MUZZLES (reported by the views)
+        // MUZZLE (reported by WeaponViewThirdPerson)
         // ============================================================
 
-        /// <summary>Called by the views: the spawned gun model's muzzle (first person for you, body for others).</summary>
-        /// <param name="worldPoint">
-        /// First person only: a point that tracks where the muzzle appears in the world. Needed when the gun
-        /// is drawn by its own camera at the origin, so its real position isn't where you see it.
-        /// </param>
-        public void SetModelMuzzle(Transform modelMuzzle, bool firstPerson, Transform worldPoint = null)
+        /// <summary>Called when a gun model spawns in the hands: its muzzle.</summary>
+        public void SetModelMuzzle(Transform modelMuzzle)
         {
-            if (modelMuzzle == null) return;
-            if (firstPerson)
-            {
-                _viewMuzzle = modelMuzzle;
-                _viewMuzzleWorld = worldPoint;
-            }
-            else
-            {
-                _bodyMuzzle = modelMuzzle;
-            }
+            if (modelMuzzle != null) _muzzle = modelMuzzle;
         }
 
-        /// <summary>Where shots visually start on this machine. Falls back to the eye before a gun has spawned.</summary>
-        public Vector3 MuzzlePosition
-        {
-            get
-            {
-                if (_weapon.IsOwner && _viewMuzzleWorld != null) return _viewMuzzleWorld.position;
-                return MuzzleTransform != null ? MuzzleTransform.position : _weapon.EyePosition;
-            }
-        }
-
-        /// <summary>
-        /// The muzzle point this machine shows shots from (null until a gun model has spawned).
-        /// Yours is the first-person gun's, or your body's gun in true first person (no first-person gun).
-        /// </summary>
-        private Transform MuzzleTransform => _weapon.IsOwner && _viewMuzzle != null ? _viewMuzzle : _bodyMuzzle;
+        /// <summary>Where shots visually start. Falls back to the eye before a gun has spawned.</summary>
+        public Vector3 MuzzlePosition => _muzzle != null ? _muzzle.position : _weapon.EyePosition;
 
         // ============================================================
         // EFFECTS
@@ -134,9 +106,8 @@ namespace Deadfreight.Player
         }
 
         /// <summary>
-        /// A sound from the gun (shot, reload). Yours play in 2D, in your head: your gun is drawn at the world
-        /// origin by its own camera, so its muzzle isn't where the sound should come from. Everyone else's play
-        /// in 3D at the muzzle you see.
+        /// A sound from the gun (shot, reload). Yours play in 2D, in your head (the gun is right at your ear, where
+        /// 3D panning would only wobble as you aim). Everyone else's play in 3D at the muzzle you see.
         /// </summary>
         private void PlayFromGun(SoundDef sound)
         {
@@ -155,19 +126,9 @@ namespace Deadfreight.Player
             GameObject prefab = _weapon.Weapon != null ? _weapon.Weapon.muzzleFlashPrefab : null;
             if (prefab == null) return;
 
-            Transform at = MuzzleTransform;
-            GameObject flash;
-            if (at != null)
-            {
-                flash = Instantiate(prefab, at.position, at.rotation, at);
-                // Same layer as the gun, so a first-person flash is drawn by the gun's own camera.
-                foreach (var t in flash.GetComponentsInChildren<Transform>(true))
-                    t.gameObject.layer = at.gameObject.layer;
-            }
-            else
-            {
-                flash = Instantiate(prefab, MuzzlePosition, Quaternion.LookRotation(transform.forward));
-            }
+            GameObject flash = _muzzle != null
+                ? Instantiate(prefab, _muzzle.position, _muzzle.rotation, _muzzle)
+                : Instantiate(prefab, MuzzlePosition, Quaternion.LookRotation(transform.forward));
             Destroy(flash, 3f);
         }
     }

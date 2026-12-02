@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 193fb93f92d57824a852b364d20d99d4, type: 3}
   m_Name: HeadBobSettings
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.HeadBobSettings
-  strength: 0.2
-  smoothing: 14
-  strafeRoll: 0.7
-  strafeRollSmoothing: 6
+  strength: 0.1
+  smoothing: 20
+  strafeRoll: 0.1
+  strafeRollSmoothing: 10
   minLandingSpeed: 2.5
   dipPerSpeed: 0.015
   maxDip: 0.15

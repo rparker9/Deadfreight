@@ -10,9 +10,9 @@ namespace Deadfreight.Player
     /// Presentation only: drives the character Animator and body rotation from PlayerState.
     ///
     /// - Every player, on every machine: full locomotion, every frame.
-    /// - Your own player: body hidden (first person), except in a third-person vehicle seat, where it's shown
-    ///   sitting. Hidden, it still animates: its walk cycle is the stride clock for your head bob and footsteps,
-    ///   so they match the animation everyone else sees.
+    /// - Your own player: the same body, seen from inside (true first person). Renderers in Shadows Only For
+    ///   Owner (e.g. the head) only cast shadows for you. It always animates, even off camera: its walk cycle is
+    ///   the stride clock for your head bob and footsteps, and the camera follows its head.
     ///
     /// Stride clock: the Locomotion state's normalized time. FootDown fires as each foot touches down;
     /// StrideCycle says where in the two-step cycle the body is.
@@ -28,8 +28,9 @@ namespace Deadfreight.Player
         [Tooltip("Character visual root: rotates to face the aim direction (or the seat)")]
         [SerializeField] private Transform characterModelRoot;
 
-        [Tooltip("Body renderers, hidden for the owner in first person")]
-        [SerializeField] private Renderer[] characterRenderers;
+        [Tooltip("For your own player these only cast shadows (the camera sits inside them), e.g. the head once " +
+                 "it's a separate mesh. Everyone else sees them normally.")]
+        [SerializeField] private Renderer[] shadowsOnlyForOwner = new Renderer[0];
 
         [Header("Animator Parameters")]
         [SerializeField] private string moveSpeedParam = "MoveSpeed";
@@ -113,7 +114,6 @@ namespace Deadfreight.Player
 
         private float _gait;            // 0 idle, 1 walk, 2 run, 3 sprint (smoothed)
         private float _gaitVelocity;
-        private bool _ownerBodyVisible;
 
         // ============================================================
         // LIFECYCLE
@@ -187,8 +187,9 @@ namespace Deadfreight.Player
         {
             if (IsOwner)
             {
-                SetBodyVisible(false); // first person
-                // Hidden renderers would otherwise stop it: it's still the stride clock.
+                foreach (Renderer r in shadowsOnlyForOwner)
+                    if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+                // Off camera (looking up) it must still animate: it's the stride clock, and the camera follows its head.
                 _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             }
 
@@ -200,7 +201,6 @@ namespace Deadfreight.Player
         {
             if (!IsSpawned || _animator == null) return;
 
-            if (IsOwner) UpdateOwnerVisibility();
             Animate(instant: false);
             UpdateStrideClock();
         }
@@ -221,16 +221,6 @@ namespace Deadfreight.Player
 
             ApplyPoses();
             ApplyBodyRotation(instant);
-        }
-
-        /// <summary>Our own player: visible in true first person (prototype), otherwise only in a third-person seat.</summary>
-        private void UpdateOwnerVisibility()
-        {
-            VehicleSeat seat = _seating != null ? _seating.CurrentSeat : null;
-            bool show = TrueFirstPersonView.IsOn(this) || (seat != null && seat.ThirdPerson);
-
-            if (show != _ownerBodyVisible)
-                SetBodyVisible(show);
         }
 
         /// <summary>
@@ -397,15 +387,6 @@ namespace Deadfreight.Player
         // ============================================================
         // HELPERS
         // ============================================================
-
-        private void SetBodyVisible(bool visible)
-        {
-            _ownerBodyVisible = visible;
-            if (characterRenderers == null) return;
-
-            foreach (var r in characterRenderers)
-                if (r != null) r.enabled = visible;
-        }
 
         private void SetBool(int hash, bool value)
         {

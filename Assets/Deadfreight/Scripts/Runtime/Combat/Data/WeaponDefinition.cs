@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Deadfreight.Audio;
 using Deadfreight.Core;
 
@@ -17,7 +18,7 @@ namespace Deadfreight.Combat
             Projectile
         }
 
-        /// <summary>Which set of third-person body animations this weapon uses (Animator WeaponType: 0, 1).</summary>
+        /// <summary>Which set of body animations this weapon uses (Animator WeaponType: 0, 1).</summary>
         public enum HoldType
         {
             Rifle,
@@ -55,8 +56,7 @@ namespace Deadfreight.Combat
         [Min(1)] public int magazineSize = 8;
         [Unit("s")][Min(0f)] public float reloadTime = 1.5f;
         
-        [Tooltip("Time to bring the gun up, and to put it away. No firing, aiming or reloading meanwhile. The " +
-                 "first-person arms' Draw and Hide clips are stretched to fit, whatever their own length.")]
+        [Tooltip("Time to bring the gun up, and to put it away. No firing, aiming or reloading meanwhile.")]
         [Unit("s")][Min(0f)] public float drawTime = 0.5f;
 
         [Header("Damage")]
@@ -83,57 +83,48 @@ namespace Deadfreight.Combat
         public GameObject projectileVisual;
 
         [Header("View: Model")]
-        [Tooltip("Gun prefab with WeaponModel on its root (root = the handle, +Z down the barrel). " +
-                 "Spawned in front of your camera, and in Hand Socket on other players' bodies.")]
+        [Tooltip("Gun prefab with WeaponModel on its root (root = the handle, +Z down the barrel). Its Muzzle, " +
+                 "Sight and Left Hand Grip points live on the prefab. Spawned in the body's right hand.")]
         public WeaponModel modelPrefab;
 
-        [Header("View: First-Person Arms")]
-        [Tooltip("Animator Controller (or Override Controller) for the first-person arms holding this gun. Required.")]
-        public RuntimeAnimatorController armsAnimations;
-        [Tooltip("The gun's handle relative to the arms' hand_item_r bone. Tune it in Play Mode; " +
-                 "changes to this asset are kept when you stop.")]
-        [Unit("m")] public Vector3 armsGripPosition = Vector3.zero;
-        [Tooltip("The gun's rotation relative to hand_item_r. The pack's bones look down their -X, " +
-                 "so (0, -90, 0) points the barrel where the hand points.")]
-        [Unit("°")] public Vector3 armsGripRotation = new(0f, -90f, 0f);
-
-        [Header("View: First Person")]
-        [Tooltip("How long the aiming zoom takes")]
+        [Header("View: Holding (every body)")]
+        [Tooltip("Where the gun's handle sits at the hip, relative to the eyes (x right, y up, z forward). " +
+                 "Tune in Play Mode, looking from outside as well as through the camera.")]
+        [FormerlySerializedAs("fpHipPosition")]
+        [Unit("m")] public Vector3 hipPosition = new(0.14f, -0.2f, 0.22f);
+        [Tooltip("The gun's tilt at the hip (pitch, yaw, roll). 0 = barrel straight ahead.")]
+        [FormerlySerializedAs("fpHipRotation")]
+        [Unit("°")] public Vector3 hipRotation = Vector3.zero;
+        [Tooltip("Where the gun model's Sight sits when aiming, relative to the eyes (x right, y up, z forward). " +
+                 "Everyone sees this pose, so make it what looks right from OUTSIDE: rifle stock in the shoulder, sight a little below and right " +
+                 "of the eye (~0.03, -0.04, 0.15); pistol out at arm's length (~0, -0.05, 0.5). The camera slides by " +
+                 "x and y onto the sight line, so keep those to a few cm.")]
+        [Unit("m")] public Vector3 adsSightPosition = new(0.03f, -0.04f, 0.15f);
+        [Tooltip("How long raising to aim takes (the pose and your zoom)")]
         [Unit("s")][Min(0.01f)] public float adsTime = 0.18f;
         [Tooltip("Camera field of view while aiming, as a fraction of normal")]
         [Range(0.3f, 1f)] public float adsFovMultiplier = 0.8f;
+
+        [Header("View: Sway")]
+        [Tooltip("Degrees the gun lags per degree/second of turning")]
+        public float swayAmount = 0.015f;
+        [Unit("°")] public float swayMax = 4f;
+        public float swaySmoothing = 10f;
         [Tooltip("Sway while aiming, as a fraction of normal")]
         [Range(0f, 1f)] public float adsSteadiness = 0.3f;
-        [Tooltip("True first person: where the gun's handle sits at the hip, in camera space " +
-                 "(x right, y up, z forward). Tune in Play Mode.")]
-        [Unit("m")] public Vector3 fpHipPosition = new(0.14f, -0.2f, 0.22f);
-        [Tooltip("True first person: the gun's tilt at the hip (pitch, yaw, roll). 0 = barrel straight ahead.")]
-        [Unit("°")] public Vector3 fpHipRotation = Vector3.zero;
-        [Tooltip("True first person: where the gun model's Sight sits when aiming, relative to the eye (x right, " +
-                 "y up, z forward). Make it what looks right from OUTSIDE: rifle stock in the shoulder, sight a little " +
-                 "below and right of the eye (~0.03, -0.04, 0.15); pistol out at arm's length (~0, -0.05, 0.5). " +
-                 "The camera slides by x and y onto the sight line, so keep those to a few cm.")]
-        [Unit("m")] public Vector3 adsSightPosition = new(0.03f, -0.04f, 0.15f);
 
-        [Header("View: Third Person (body animation)")]
-        [Tooltip("Which body animations to use")]
-        public HoldType holdType = HoldType.Rifle;
-        [Tooltip("Small extra offset on the body's aim (pitch down, yaw right). Normally 0: the body lines the barrel up on its own.")]
-        [Unit("°")] public Vector2 bodyAimCorrection = Vector2.zero;
-
-        [Header("View: Kick (third person)")]
-        [Tooltip("The upper body tips up by this much per shot (first person: the arms' Fire clip kicks)")]
+        [Header("View: Kick")]
+        [Tooltip("Per shot, the held gun tips up and comes back (scaled in FirstPersonGunPose). Seen by everyone. " +
+                 "Separate from Recoil, which kicks your camera.")]
         [Unit("°")] public float kickUp = 4f;
-        [Tooltip("How fast the body moves into a kick")]
+        [Tooltip("How fast it moves into a kick")]
         public float kickSnappiness = 30f;
         [Tooltip("How fast it settles back")]
         public float kickReturnSpeed = 10f;
 
-        [Header("View: Sway (first person)")]
-        [Tooltip("Degrees of lag per degree/second of turning")]
-        public float swayAmount = 0.015f;
-        [Unit("°")] public float swayMax = 4f;
-        public float swaySmoothing = 10f;
+        [Header("View: Body Animation")]
+        [Tooltip("Which body animations to use (Animator WeaponType): stance, aim and reload clips")]
+        public HoldType holdType = HoldType.Rifle;
 
         [Header("FX (cosmetic, local only)")]
         public Tracer tracerPrefab;
@@ -162,6 +153,8 @@ namespace Deadfreight.Combat
 
         private void OnValidate()
         {
+            if (modelPrefab == null)
+                Debug.LogWarning($"[WeaponDefinition] {name}: no Model Prefab, so it's invisible in the hands.", this);
             if (calibre == null)
                 Debug.LogWarning($"[WeaponDefinition] {name}: no Calibre, so it can't be reloaded.", this);
             if (fireSound == null)

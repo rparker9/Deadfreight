@@ -368,8 +368,10 @@ namespace Deadfreight.Level
             if (playerSpawn == null)
                 return;
 
-            playerSpawn.position = transform.TransformPoint(mainRoad.Points[start] + Vector3.up);
-            playerSpawn.rotation = transform.rotation * Quaternion.LookRotation(Forward(mainRoad, start));
+            playerSpawn.position = new Vector3(0f, 150f, 0f);
+            playerSpawn.rotation = Quaternion.identity;
+            //playerSpawn.position = transform.TransformPoint(mainRoad.Points[start] + Vector3.up);
+            //playerSpawn.rotation = transform.rotation * Quaternion.LookRotation(Forward(mainRoad, start));
         }
 
         /// <summary>
