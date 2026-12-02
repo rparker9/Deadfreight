@@ -18,9 +18,13 @@ namespace Deadfreight.Combat
         [Tooltip("Third person: the left hand is IK'd here (fore-end). Rotate it so the left palm wraps the gun. " +
                  "Leave empty for one-handed guns.")]
         [SerializeField] private Transform leftHandGrip;
+        [Tooltip("True first person: the point that lines up with your eye when aiming (rear sight, or a scope's " +
+                 "eyepiece). It sits on the line of sight, Ads Eye Distance in front of the camera.")]
+        [SerializeField] private Transform sight;
 
         public Transform Muzzle => muzzle;
         public Transform LeftHandGrip => leftHandGrip;
+        public Transform Sight => sight;
 
         /// <summary>Spawn a copy under a parent, zeroed, with colliders off.</summary>
         public static WeaponModel Spawn(WeaponModel prefab, Transform parent, bool castShadows)

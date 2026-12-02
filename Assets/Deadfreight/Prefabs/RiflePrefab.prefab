@@ -24,13 +24,44 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6001223090262834176}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5915645, y: 0.30873072, z: 0.4936148, w: -0.5577466}
-  m_LocalPosition: {x: -0.102, y: 0.066, z: 0.37}
+  m_LocalRotation: {x: 0.2988361, y: 0.6408565, z: 0.45451963, w: -0.5416751}
+  m_LocalPosition: {x: -0.06, y: -0.03, z: 0.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8442701765161480373}
-  m_LocalEulerAnglesHint: {x: -74.725, y: 65.446, z: 224.715}
+  m_LocalEulerAnglesHint: {x: -65, y: -90, z: 345}
+--- !u!1 &6213556701635576975
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3885312438138650822}
+  m_Layer: 0
+  m_Name: Sight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3885312438138650822
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6213556701635576975}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.1698, z: 0.02159}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8442701765161480373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7337665724964998758
 GameObject:
   m_ObjectHideFlags: 0
@@ -64,6 +95,7 @@ Transform:
   - {fileID: 6570389422540988258}
   - {fileID: 1449040993097094451}
   - {fileID: 2642519912070227440}
+  - {fileID: 3885312438138650822}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &-2096274912089651938
@@ -80,6 +112,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponModel
   muzzle: {fileID: 1449040993097094451}
   leftHandGrip: {fileID: 2642519912070227440}
+  sight: {fileID: 3885312438138650822}
 --- !u!1 &8194026599859614098
 GameObject:
   m_ObjectHideFlags: 0

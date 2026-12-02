@@ -61,9 +61,12 @@ MonoBehaviour:
   armsAnimations: {fileID: 22100000, guid: be50cf0725c10f84e921abd38cb7ec6f, type: 2}
   armsGripPosition: {x: -0.01, y: 0.04, z: 0}
   armsGripRotation: {x: 0, y: -90, z: 0}
-  adsTime: 0.15
+  adsTime: 0.22
   adsFovMultiplier: 0.75
   adsSteadiness: 0.4
+  fpHipPosition: {x: 0.05, y: -0.32, z: 0.36}
+  fpHipRotation: {x: 0, y: 0, z: 0}
+  adsSightPosition: {x: 0.03, y: -0.04, z: 0.5}
   holdType: 1
   bodyAimCorrection: {x: 0, y: 0}
   kickUp: 6

@@ -104,6 +104,16 @@ namespace Deadfreight.Combat
         [Range(0.3f, 1f)] public float adsFovMultiplier = 0.8f;
         [Tooltip("Sway while aiming, as a fraction of normal")]
         [Range(0f, 1f)] public float adsSteadiness = 0.3f;
+        [Tooltip("True first person: where the gun's handle sits at the hip, in camera space " +
+                 "(x right, y up, z forward). Tune in Play Mode.")]
+        [Unit("m")] public Vector3 fpHipPosition = new(0.14f, -0.2f, 0.22f);
+        [Tooltip("True first person: the gun's tilt at the hip (pitch, yaw, roll). 0 = barrel straight ahead.")]
+        [Unit("°")] public Vector3 fpHipRotation = Vector3.zero;
+        [Tooltip("True first person: where the gun model's Sight sits when aiming, relative to the eye (x right, " +
+                 "y up, z forward). Make it what looks right from OUTSIDE: rifle stock in the shoulder, sight a little " +
+                 "below and right of the eye (~0.03, -0.04, 0.15); pistol out at arm's length (~0, -0.05, 0.5). " +
+                 "The camera slides by x and y onto the sight line, so keep those to a few cm.")]
+        [Unit("m")] public Vector3 adsSightPosition = new(0.03f, -0.04f, 0.15f);
 
         [Header("View: Third Person (body animation)")]
         [Tooltip("Which body animations to use")]

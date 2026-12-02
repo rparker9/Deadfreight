@@ -64,6 +64,9 @@ MonoBehaviour:
   adsTime: 0.22
   adsFovMultiplier: 0.75
   adsSteadiness: 0.25
+  fpHipPosition: {x: 0.17, y: -0.35, z: 0.1}
+  fpHipRotation: {x: 0, y: 0, z: 0}
+  adsSightPosition: {x: 0.03, y: -0.04, z: 0.2}
   holdType: 0
   bodyAimCorrection: {x: 0, y: 0}
   kickUp: 10

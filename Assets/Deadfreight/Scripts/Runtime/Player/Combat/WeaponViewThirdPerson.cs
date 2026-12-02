@@ -54,6 +54,11 @@ namespace Deadfreight.Player
         [Tooltip("How fast the upper-body layer and left-hand IK fade in/out (per second)")]
         [SerializeField] private float blendSpeed = 6f;
 
+        [Header("True First Person (prototype, your own body)")]
+        [Tooltip("How much of your look pitch the chest follows while armed, so the shoulders stay near the gun " +
+                 "FirstPersonGunPose holds in front of the camera.")]
+        [Range(0f, 1f)] [SerializeField] private float ownerSpinePitch = 0.5f;
+
         [Header("Animator")]
         [SerializeField] private string upperBodyLayer = "Upper Body";
         [Tooltip("Int: 0 rifle, 1 pistol")]
@@ -78,6 +83,16 @@ namespace Deadfreight.Player
         private float _ads;      // 0..1
         private float _pitch;
         private float _yaw;
+
+        // ---- For FirstPersonGunPose (true first person) ----
+        public Animator Animator => animator;
+        public Transform HandSocket => handSocket;
+        /// <summary>The gun model in the hand (null = none).</summary>
+        public WeaponModel Model => _model;
+        /// <summary>The weapon whose model is in the hand (null = none).</summary>
+        public WeaponDefinition Shown => _shown;
+        /// <summary>Aiming down sights, 0..1, eased over the weapon's ADS Time.</summary>
+        public float Ads => _ads;
 
         // ============================================================
         // LIFECYCLE
@@ -215,6 +230,13 @@ namespace Deadfreight.Player
         {
             if (spineBones == null || spineBones.Length == 0 || _weight <= 0f) return;
 
+            // Your own body in true first person: FirstPersonGunPose places the gun, so just bring the chest along.
+            if (IsOwner)
+            {
+                OwnerChestPitch();
+                return;
+            }
+
             // Smooth toward the synced aim, the same way PlayerHeadLook does. Not for your own body: its aim is
             // local and exact, and any lag would show as the gun trailing your view.
             float t = aimSmoothSpeed > 0f && !IsOwner ? 1f - Mathf.Exp(-aimSmoothSpeed * dt) : 1f;
@@ -255,6 +277,15 @@ namespace Deadfreight.Player
                 TurnSpine(Quaternion.AngleAxis(-_kick.Up * _weight, body.right));
 
             // Keep the head where head look put it.
+            if (head != null) head.rotation = headBefore;
+        }
+
+        /// <summary>Your own body (true first person): the chest follows part of your look pitch. Head unchanged.</summary>
+        private void OwnerChestPitch()
+        {
+            Quaternion headBefore = head != null ? head.rotation : Quaternion.identity;
+            float pitch = Mathf.Clamp(_state.AimPitch.Value, -maxCorrection, maxCorrection) * ownerSpinePitch * _weight;
+            TurnSpine(Quaternion.AngleAxis(pitch, animator.transform.right));
             if (head != null) head.rotation = headBefore;
         }
 

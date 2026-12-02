@@ -93,6 +93,8 @@ GameObject:
   - component: {fileID: 6099964804004369006}
   - component: {fileID: 6914431616087682025}
   - component: {fileID: 3831143557451726574}
+  - component: {fileID: -4944683032109818304}
+  - component: {fileID: 7805644148591690299}
   m_Layer: 3
   m_Name: Player
   m_TagString: Player
@@ -310,7 +312,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 754087115129105432}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6fcb16d75e866654e902c94fe217046f, type: 3}
   m_Name: 
@@ -555,6 +557,7 @@ MonoBehaviour:
   maxCorrection: 75
   aimSmoothSpeed: 15
   blendSpeed: 6
+  ownerSpinePitch: 0.5
   upperBodyLayer: Upper Body
   weaponTypeParam: WeaponType
   isAimingParam: IsAiming
@@ -602,6 +605,44 @@ MonoBehaviour:
   verticalFollow: 1
   smoothing: 0.1
   nearClip: 0.05
+--- !u!114 &-4944683032109818304
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a82fe317836848b489b8fd75fa9c2190, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.FirstPersonGunPose
+  ShowTopMostFoldoutHeaderGroup: 1
+  elbowHint: {x: 0.35, y: -0.6, z: -0.2}
+  maxShoulderAngle: 20
+  reachTolerance: 0.01
+  poseBlendTime: 0.15
+  sprintPosition: {x: 0.03, y: -0.06, z: -0.06}
+  sprintRotation: {x: 20, y: -25, z: 10}
+  sprintBlendTime: 0.2
+  kickBackPerDegree: 0.006
+  kickTiltHipAds: {x: 1, y: 0.4}
+--- !u!114 &7805644148591690299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75f8b3a4657e79e4088508c0518f909f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.JitterProbe
+  cameraController: {fileID: 0}
+  animator: {fileID: 0}
+  window: 120
+  toggleKey: 97
 --- !u!1 &982602368990363581
 GameObject:
   m_ObjectHideFlags: 0

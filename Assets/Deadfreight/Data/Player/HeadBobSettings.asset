@@ -12,29 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 193fb93f92d57824a852b364d20d99d4, type: 3}
   m_Name: HeadBobSettings
   m_EditorClassIdentifier: Deadfreight.Player::Deadfreight.Player.HeadBobSettings
-  source: 1
-  bodyBobStrength: 0.2
-  walk:
-    vertical: 0.1
-    horizontal: 0.015
-    roll: 0.1
-  run:
-    vertical: 0.2
-    horizontal: 0.025
-    roll: 0.2
-  sprint:
-    vertical: 0.4
-    horizontal: 0.035
-    roll: 0.3
-  crouch:
-    vertical: 0.015
-    horizontal: 0.012
-    roll: 0.3
-  strafeScale: 0.75
-  backwardScale: 0.6
-  fadeSpeed: 5
+  strength: 0.2
   smoothing: 14
-  strafeRoll: 1.5
+  strafeRoll: 0.7
   strafeRollSmoothing: 6
   minLandingSpeed: 2.5
   dipPerSpeed: 0.015
@@ -74,6 +54,3 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  breathingAmount: 0.004
-  breathingRotation: 0.3
-  breathingSpeed: 0.35
