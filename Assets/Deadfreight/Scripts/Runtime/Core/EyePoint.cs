@@ -4,12 +4,22 @@ namespace Deadfreight.Core
 {
     /// <summary>
     /// Where something's eyes are, on every machine. Shots, reach and line-of-sight checks start here.
-    /// On the Player, put it on the camera rig's Pitch Pivot: PlayerAim.SetEyeHeight moves
-    /// the rig on every machine, so seats are followed automatically.
+    /// By default that's this transform. Something whose eyes move on their own (the Player's head) calls Follow
+    /// every frame instead: on the Player, PlayerSightline does, so shots and reach start where you actually see
+    /// from (crouching, leaning, seated).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EyePoint : MonoBehaviour
     {
-        public Vector3 Position => transform.position;
+        private Vector3? _followed;
+
+        /// <summary>The eyes, in world space: the followed point if there is one, otherwise this transform.</summary>
+        public Vector3 Position => _followed ?? transform.position;
+
+        /// <summary>Use this world position as the eyes until told otherwise. Call every frame it moves.</summary>
+        public void Follow(Vector3 worldPosition) => _followed = worldPosition;
+
+        /// <summary>Back to this transform's position.</summary>
+        public void StopFollowing() => _followed = null;
     }
 }

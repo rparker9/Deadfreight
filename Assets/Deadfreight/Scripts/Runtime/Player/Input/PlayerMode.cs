@@ -9,16 +9,16 @@ namespace Deadfreight.Player
     {
         OnFoot,     // walk, use and carry things, shoot
         Driver,     // drive, get out. No shooting: hands on the controls.
-        Passenger,  // look, shoot, get out
+        Passenger,  // look around, get out. No shooting (for now).
     }
 
     /// <summary>Rules that more than one system needs, so they're written once.</summary>
     public static class PlayerModeRules
     {
         /// <summary>
-        /// Can this mode use a gun at all? Situational blocks (carrying, sprinting, reloading)
-        /// are checked on top of this.
+        /// Can this mode use a gun at all? Only on foot, for now (seated, the gun is put away). Situational blocks
+        /// (carrying, sprinting, reloading) are checked on top of this. The server checks it too.
         /// </summary>
-        public static bool CanShoot(this PlayerMode mode) => mode != PlayerMode.Driver;
+        public static bool CanShoot(this PlayerMode mode) => mode == PlayerMode.OnFoot;
     }
 }

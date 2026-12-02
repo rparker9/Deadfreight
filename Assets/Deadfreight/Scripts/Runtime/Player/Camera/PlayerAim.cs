@@ -8,8 +8,8 @@ namespace Deadfreight.Player
     /// limits; recoil kicks it and settles back; in a vehicle seat it's relative to the seat, with a yaw limit.
     /// It never moves the camera itself (PlayerCamera does). Other machines see your aim through PlayerSyncedState.
     ///
-    /// The rig also carries the EyePoint, where shots and reach are measured from, so SetEyeHeight works on
-    /// every machine.
+    /// SetEyeHeight raises or lowers the rig for seats, on every machine. (Shots and reach start from the EyePoint,
+    /// which PlayerSightline keeps on the body's eyes; the rig height is what the camera starts from.)
     /// </summary>
     [DefaultExecutionOrder(-20)]   // recoil settles before PlayerCamera and the poses read the aim
     [DisallowMultipleComponent]
@@ -175,9 +175,9 @@ namespace Deadfreight.Player
         }
 
         /// <summary>
-        /// Raise or lower the look rig (eyes) above the player's root, e.g. while seated.
-        /// Null = back to the prefab's standing height. Not owner-only: the rig exists on every machine and
-        /// shots start from it (the EyePoint), so everyone must agree where the eyes are.
+        /// Raise or lower the look rig above the player's root, e.g. while seated.
+        /// Null = back to the prefab's standing height. Not owner-only: the rig exists on every machine (head aim
+        /// targets are placed from it).
         /// </summary>
         public void SetEyeHeight(float? height)
         {

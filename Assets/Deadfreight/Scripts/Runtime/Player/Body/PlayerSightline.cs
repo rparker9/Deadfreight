@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using Deadfreight.Core;
 
 namespace Deadfreight.Player
 {
@@ -8,7 +9,9 @@ namespace Deadfreight.Player
     /// for every machine, so what follows it looks the same to everyone:
     ///   - PlayerWeaponPose holds the gun relative to it,
     ///   - PlayerHeadAim turns the head along it,
-    ///   - PlayerCamera (your own body) puts your camera at the eyes.
+    ///   - PlayerCamera (your own body) puts your camera at the eyes;
+    ///   - the EyePoint follows the eyes, so shots and reach start where you see from (crouching, seated...).
+    ///     Every machine does this for every body, so the server checks shots from its copy of the same eyes.
     ///
     /// Eyes: a point on the head bone (Eye Offset), smoothed in the player's own space, so the animation's
     /// jitter doesn't come through and driving doesn't make it trail.
@@ -28,6 +31,8 @@ namespace Deadfreight.Player
         [SerializeField] private Vector3 eyeOffset = new Vector3(0f, 0.08f, 0.1f);
         [Tooltip("Seconds to ease toward the head. Higher = steadier eyes, more lag. 0 = rigid.")]
         [Min(0f)] [SerializeField] private float smoothing = 0.1f;
+        [Tooltip("Moved to the eyes every frame, so shots and reach start there. Empty = the EyePoint below this object.")]
+        [SerializeField] private EyePoint eye;
 
         [Header("Other Players")]
         [Tooltip("How fast other players' aim follows their synced aim (it arrives in network steps). 0 = instant.")]
@@ -93,13 +98,22 @@ namespace Deadfreight.Player
                     Debug.LogError($"[PlayerSightline] {name}: no PlayerAim, so your body's aim is your synced aim (laggy).", this);
             }
 
+            if (eye == null) eye = GetComponentInChildren<EyePoint>();
+            if (eye == null)
+                Debug.LogError($"[PlayerSightline] {name}: no EyePoint below the player, so shots and reach won't " +
+                               "start from the eyes.", this);
+
             _pitch = _state.AimPitch.Value;
             _yaw = _state.AimYaw.Value;
             _aimFrame = Time.frameCount;
             IsReady = true;
         }
 
-        public override void OnNetworkDespawn() => IsReady = false;
+        public override void OnNetworkDespawn()
+        {
+            if (eye != null) eye.StopFollowing();
+            IsReady = false;
+        }
 
         private void LateUpdate()
         {
@@ -117,6 +131,7 @@ namespace Deadfreight.Player
                 _smoothedLocal = Vector3.Lerp(_smoothedLocal, eyeLocal, 1f - Mathf.Exp(-Time.deltaTime / smoothing));
             }
             EyePosition = transform.TransformPoint(_smoothedLocal);
+            if (eye != null) eye.Follow(EyePosition);
         }
 
         /// <summary>Once per frame: other players' aim eases toward their synced aim.</summary>

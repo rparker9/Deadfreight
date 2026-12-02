@@ -16,7 +16,7 @@ namespace Deadfreight.Player
     ///
     /// Stride clock: the Locomotion state's normalized time. FootDown fires as each foot touches down;
     /// StrideCycle says where in the two-step cycle the body is.
-    /// Gait: the one smoothed gait (0 still, 1 walk, 2 run, 3 sprint) that the arms, head bob and footsteps read.
+    /// Gait: the one smoothed gait (0 still, 1 walk, 2 run, 3 sprint) that the head bob and footsteps read.
     ///
     /// Everything is read from synced state every frame, so late joiners are correct immediately.
     /// Missing optional Animator parameters are skipped quietly.

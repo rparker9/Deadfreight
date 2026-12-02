@@ -707,6 +707,7 @@ MonoBehaviour:
   head: {fileID: 1178269319564896591}
   eyeOffset: {x: 0, y: 0.08, z: 0.1}
   smoothing: 0.1
+  eye: {fileID: 5164063342185096184}
   aimSmoothSpeed: 15
 --- !u!114 &-4944683032109818304
 MonoBehaviour:

@@ -43,7 +43,7 @@ namespace Deadfreight.Player
         [SerializeField] private float throwImpulse = 6.5f;
 
         [Header("References")]
-        [Tooltip("Where reach is measured from on the server: the EyePoint on the camera rig's Pitch Pivot")]
+        [Tooltip("Where reach is measured from, here and on the server: the EyePoint (kept on the body's eyes)")]
         [SerializeField] private EyePoint eye;
 
         // ---- For the HUD (owner) ----

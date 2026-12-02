@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Deadfreight.Combat
 {
     /// <summary>
-    /// Recoil kick for the third-person body: each shot adds to a target that fades back to zero,
+    /// The held gun's kick (PlayerWeaponPose, every body): each shot adds to a target that fades back to zero,
     /// and the current value eases toward the target (same easing as the camera recoil).
-    /// Up = degrees the upper body tips up.
+    /// Up = degrees the gun tips up (PlayerWeaponPose scales it and adds a push back).
     /// </summary>
     public sealed class WeaponKick
     {

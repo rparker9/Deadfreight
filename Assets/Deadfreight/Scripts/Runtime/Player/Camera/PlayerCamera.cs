@@ -14,7 +14,8 @@ namespace Deadfreight.Player
     /// Third person (some vehicle seats): behind a focus point along your aim, pulled in if something's in the
     /// way. Switching between the two blends over View Blend Time.
     ///
-    /// Only the camera moves: shots and reach still start from the EyePoint. Other machines turn this off and
+    /// Shots and reach start from the same eyes (the EyePoint follows PlayerSightline); the aiming slide and head
+    /// bob only move the camera. Other machines turn this off and
     /// hide the camera. Owns the scene's fallback camera too (off while you have a player).
     /// </summary>
     [DefaultExecutionOrder(105)]   // after PlayerSightline (100) has the eyes, before PlayerWeaponPose (110)

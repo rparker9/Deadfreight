@@ -20,7 +20,7 @@ namespace Deadfreight.Player
     /// the shooter says what it hit and the server checks the claim is plausible (near the hitbox,
     /// no wall in the way). It trusts clients more than a competitive shooter would, which is fine for co-op.
     ///
-    /// Shooting is first person only (passenger seats are first person; drivers can't shoot), and only aimed down
+    /// Shooting is on foot only for now (PlayerMode.CanShoot: seated, the gun is put away), and only aimed down
     /// sights: the trigger does nothing from the hip.
     /// While seated, every cast ignores the vehicle you're in, since your eye is inside it.
     ///
@@ -39,7 +39,7 @@ namespace Deadfreight.Player
         private const float MaxCatchUp = 0.25f;      // s, cap on projectile fast-forward
 
         [Header("References")]
-        [Tooltip("Shot origin: the EyePoint on the camera rig's Pitch Pivot (it exists on every machine).")]
+        [Tooltip("Shot origin: the EyePoint (PlayerSightline keeps it on the body's eyes, on every machine).")]
         [SerializeField] private EyePoint eye;
 
         [Header("Layers")]
@@ -86,8 +86,7 @@ namespace Deadfreight.Player
         private float _aimStartTime = float.NegativeInfinity;
         private bool _wasArmed;
         private float _drawEndTime = float.NegativeInfinity;
-        private float _drawStartTime;
-        private float _holsterStartTime, _holsterEndTime;
+        private float _holsterEndTime;
 
         // ---- Server ----
         private readonly ShotValidator[] _validators = new ShotValidator[PlayerLoadout.SlotCount];   // per slot
@@ -130,16 +129,6 @@ namespace Deadfreight.Player
 
         /// <summary>OWNER: you can change what's in hand (switch or holster). Not mid-reload: finish it first.</summary>
         public bool CanSwitch => !IsReloading;
-
-        /// <summary>
-        /// OWNER: the put-away and draw clocks, 0..1 (1 when not happening), for draw/put-away animations to follow,
-        /// so a gun's Draw Time alone sets how long each takes. Nothing reads them yet (the body has no draw clips).
-        /// </summary>
-        public float DrawProgress => Progress(_drawStartTime, _drawEndTime);
-        public float HolsterProgress => Progress(_holsterStartTime, _holsterEndTime);
-
-        private static float Progress(float start, float end) =>
-            end > start ? Mathf.Clamp01((Time.time - start) / (end - start)) : 1f;
 
         // ---- For presentation (all machines) ----
         /// <summary>Aiming down sights (synced).</summary>
@@ -327,13 +316,11 @@ namespace Deadfreight.Player
 
         private void BeginDraw(float start, WeaponDefinition gun)
         {
-            _drawStartTime = start;
             _drawEndTime = start + gun.drawTime;
         }
 
         private void BeginHolster(WeaponDefinition gun)
         {
-            _holsterStartTime = Time.time;
             _holsterEndTime = Time.time + gun.drawTime;
         }
 

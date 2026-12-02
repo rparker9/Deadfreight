@@ -132,12 +132,11 @@ namespace Deadfreight.Player
             StandStill();
         }
 
-        /// <summary>Look and shoot from the seat (any carried gun). E gets out.</summary>
+        /// <summary>Look around from the seat. No shooting for now (the gun is put away). E gets out.</summary>
         private void UpdatePassenger(in PlayerInputFrame input)
         {
             if (input.Interact) _seat.RequestExit();
-            UpdateWeaponChoice(input);
-            UpdateWeapon(input, allowed: true);
+            UpdateWeapon(input, allowed: false);   // no shooting as a passenger (for now): PlayerMode.CanShoot
             StandStill();
         }
 
@@ -157,7 +156,7 @@ namespace Deadfreight.Player
         }
 
         /// <summary>
-        /// 1: sidearm, 2: long gun (the same key again holsters it), scroll: swap. On foot and as a passenger.
+        /// 1: sidearm, 2: long gun (the same key again holsters it), scroll: swap. On foot only.
         /// Ignored while the gun can't be changed (mid-reload).
         /// </summary>
         private void UpdateWeaponChoice(in PlayerInputFrame input)

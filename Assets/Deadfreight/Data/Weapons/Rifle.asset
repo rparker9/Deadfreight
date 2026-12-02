@@ -61,8 +61,8 @@ MonoBehaviour:
   hipPosition: {x: 0.15, y: -0.34, z: 0.075}
   hipRotation: {x: 10.59, y: -40, z: 0}
   adsSightPosition: {x: 0, y: -0.04, z: 0.2}
-  adsTime: 0.22
-  adsFovMultiplier: 0.5
+  adsTime: 0.2
+  adsFovMultiplier: 0.6
   swayAmount: 0.05
   swayMax: 5
   swaySmoothing: 8
