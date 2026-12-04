@@ -195,7 +195,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""Sidearm"",
                     ""type"": ""Button"",
-                    ""id"": ""7370bf04-3409-42bf-a93c-719720ffbe4d"",
+                    ""id"": ""b1c6cce6-885f-40a6-97eb-7c49bd95d49e"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -205,7 +205,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""LongGun"",
                     ""type"": ""Button"",
-                    ""id"": ""d15fa2a2-1ffc-413b-b8aa-4bab101e14d0"",
+                    ""id"": ""3b8736ef-dc20-483a-af38-46ea6ce9b337"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -215,7 +215,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""SwitchWeapon"",
                     ""type"": ""Value"",
-                    ""id"": ""e7264555-0f94-4ff9-a452-7de80718b2eb"",
+                    ""id"": ""d4831a43-3f0d-4727-b2c9-d8d8b47de480"",
                     ""expectedControlType"": ""Axis"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -390,7 +390,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""248d21ae-15b2-44d4-8c0a-cdb88d33a828"",
+                    ""id"": ""58de1709-99e8-45be-8029-2e4d6b3ba066"",
                     ""path"": ""<Keyboard>/1"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -401,7 +401,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""39a9c0ac-6f7d-4c27-808f-d3713d40aad8"",
+                    ""id"": ""1505fd7d-aada-4763-b67b-e4dee3afc6e7"",
                     ""path"": ""<Keyboard>/2"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -412,7 +412,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""a0e5bb4b-7d15-445d-81a1-c0cb73cef587"",
+                    ""id"": ""d4456eea-ce60-47e3-b52d-6150cbe602b8"",
                     ""path"": ""<Mouse>/scroll/y"",
                     ""interactions"": """",
                     ""processors"": """",
