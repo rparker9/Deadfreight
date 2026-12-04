@@ -1,0 +1,58 @@
+using System;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Hotshot.Vehicles
+{
+    /// <summary>
+    /// Vehicle values every machine needs for visuals, synced as ONE network variable.
+    /// The server builds it during the physics step; modules read it in Present().
+    /// Add fields here when a new module has something clients must see (e.g. engine RPM).
+    /// </summary>
+    public struct VehicleNetState : INetworkSerializable, IEquatable<VehicleNetState>
+    {
+        /// <summary>Front axle angle in degrees.</summary>
+        public float SteerAngle;
+
+        /// <summary>Brake amount 0..1.</summary>
+        public float Brake;
+
+        /// <summary>Brake lights on (VehicleLights decides: braking, reversing, slowing in a drift).</summary>
+        public bool BrakeLights;
+
+        /// <summary>Headlights (and tail lights) on.</summary>
+        public bool Headlights;
+
+        /// <summary>How hard the gas is pressed, 0..1 (either direction). For the engine sound.</summary>
+        public float Throttle;
+
+        /// <summary>The engine is running (someone is driving). For the engine sound.</summary>
+        public bool EngineOn;
+
+        /// <summary>How hard the tyres are skidding, 0..1 (the worst wheel). For the skid sound.</summary>
+        public float Skid;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref SteerAngle);
+            serializer.SerializeValue(ref Brake);
+            serializer.SerializeValue(ref BrakeLights);
+            serializer.SerializeValue(ref Headlights);
+            serializer.SerializeValue(ref Throttle);
+            serializer.SerializeValue(ref EngineOn);
+            serializer.SerializeValue(ref Skid);
+        }
+
+        public bool Equals(VehicleNetState other) =>
+            Mathf.Approximately(SteerAngle, other.SteerAngle) &&
+            Mathf.Approximately(Brake, other.Brake) &&
+            BrakeLights == other.BrakeLights &&
+            Headlights == other.Headlights &&
+            Mathf.Approximately(Throttle, other.Throttle) &&
+            EngineOn == other.EngineOn &&
+            Mathf.Approximately(Skid, other.Skid);
+
+        public override bool Equals(object obj) => obj is VehicleNetState other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn, Skid);
+    }
+}

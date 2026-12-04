@@ -1,0 +1,24 @@
+{
+    "name": "Hotshot.UI",
+    "rootNamespace": "Hotshot.UI",
+    "references": [
+        "Hotshot.Core",
+        "Hotshot.Interaction",
+        "Hotshot.Combat",
+        "Hotshot.Vehicles",
+        "Hotshot.Player",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

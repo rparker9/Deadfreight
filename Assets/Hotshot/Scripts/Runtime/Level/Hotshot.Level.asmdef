@@ -1,0 +1,17 @@
+{
+    "name": "Hotshot.Level",
+    "rootNamespace": "Hotshot.Level",
+    "references": [
+        "Hotshot.Core",
+        "Hotshot.World"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

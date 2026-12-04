@@ -1,0 +1,257 @@
+using UnityEngine;
+
+namespace Hotshot.Player
+{
+    /// <summary>
+    /// YOUR PLAYER ONLY (IOwnerOnly: PlayerOwnerOnly switches it on): places your camera, once per frame, after
+    /// everything it depends on has moved. On every other copy of the player the camera object stays off.
+    ///
+    /// First person (on foot, or a first-person seat): it starts on the look rig (PlayerAim turns it) and then
+    ///   1. moves to your body's eyes (PlayerSightline), so you see from your own head;
+    ///   2. adds the head bob offset and tilt (PlayerCameraBob);
+    ///   3. while aiming, slides onto the gun's sight line and zooms (the weapon's ADS Sight Position x/y and
+    ///      ADS FOV Multiplier; PlayerWeaponPose keeps the gun itself where everyone sees it).
+    /// Third person (some vehicle seats): behind a focus point along your aim, pulled in if something's in the
+    /// way. Switching between the two blends over View Blend Time.
+    ///
+    /// Shots and reach start from the same eyes (the EyePoint follows PlayerSightline); the aiming slide and head
+    /// bob only move the camera. Owns the scene's fallback camera too (off while you have a player).
+    /// </summary>
+    [DefaultExecutionOrder(105)]   // after PlayerSightline (100) has the eyes, before PlayerWeaponPose (110)
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(PlayerAim))]
+    public sealed class PlayerCamera : MonoBehaviour, IOwnerOnly
+    {
+        [Tooltip("Your camera: a child of the look rig's Pitch Pivot")]
+        [SerializeField] private Camera playerCamera;
+        [Tooltip("Near clip plane, so your own hands and gun can come close without being cut off")]
+        [Min(0.01f)] [SerializeField] private float nearClip = 0.05f;
+
+        [Header("Third Person")]
+        [SerializeField] private float thirdPersonCollisionRadius = 0.25f;
+        [SerializeField] private LayerMask thirdPersonCollisionMask = ~0;
+        [Tooltip("Seconds to blend between first and third person when getting in or out of a seat")]
+        [SerializeField] private float viewBlendTime = 0.35f;
+
+        private const string FallbackCameraTag = "FallbackCamera";
+
+        private PlayerAim _aim;
+        private PlayerSightline _sightline;
+        private PlayerWeaponPose _pose;
+        private GameObject _fallbackCamera;
+        private bool _ready;
+        private float _baseFov;
+
+        private Vector3 _firstPersonLocalPos;
+        private Quaternion _firstPersonLocalRot;
+
+        // Cosmetic offset (head bob, landing dip), see SetViewOffset
+        private Vector3 _viewOffset;
+        private Quaternion _viewTilt = Quaternion.identity;
+
+        // Third-person pose for this frame (set by SetThirdPerson every LateUpdate)
+        private bool _thirdPerson;
+        private Vector3 _thirdPersonPos;
+        private Quaternion _thirdPersonRot;
+
+        // View blend: from the camera pose at the moment of switching, toward the live target pose
+        private float _blendProgress = 1f;   // 0 = just switched, 1 = done
+        private Vector3 _blendFromPos;
+        private Quaternion _blendFromRot;
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
+
+        /// <summary>Your camera. On other players it exists but is switched off.</summary>
+        public Camera Camera => playerCamera;
+
+        /// <summary>Third person, or still blending between views.</summary>
+        public bool IsThirdPersonView => _thirdPerson || _blendProgress < 1f;
+
+        // ============================================================
+        // LIFECYCLE
+        // ============================================================
+
+        private void Awake()
+        {
+            _aim = GetComponent<PlayerAim>();
+            _sightline = GetComponent<PlayerSightline>();
+            _pose = GetComponent<PlayerWeaponPose>();
+
+            if (playerCamera == null)
+            {
+                Debug.LogError($"[PlayerCamera] {name}: no Player Camera assigned. You won't see anything.", this);
+                return;
+            }
+
+            // Off on every copy until this is switched on (your own player only): one camera and one audio
+            // listener per machine. Its pose on the rig is remembered before anything moves it.
+            playerCamera.gameObject.SetActive(false);
+            _firstPersonLocalPos = playerCamera.transform.localPosition;
+            _firstPersonLocalRot = playerCamera.transform.localRotation;
+            _baseFov = playerCamera.fieldOfView;
+        }
+
+        private void OnEnable()
+        {
+            if (playerCamera == null) return;   // Awake logged it
+
+            if (playerCamera.transform.parent == null)
+                Debug.LogError($"[PlayerCamera] {name}: the camera must be a child of the look rig's Pitch Pivot.", this);
+            if (_sightline == null)
+                Debug.LogError($"[PlayerCamera] {name}: no PlayerSightline, so the camera stays on the rig, not your eyes.", this);
+            if (_pose == null)
+                Debug.LogWarning($"[PlayerCamera] {name}: no PlayerWeaponPose, so aiming won't move or zoom the camera.", this);
+
+            playerCamera.gameObject.SetActive(true);
+            playerCamera.nearClipPlane = nearClip;
+
+            _fallbackCamera = GameObject.FindGameObjectWithTag(FallbackCameraTag);
+            if (_fallbackCamera != null) _fallbackCamera.SetActive(false);
+            _ready = true;
+        }
+
+        private void OnDisable()
+        {
+            if (!_ready) return;
+            // The camera object goes with the player; only the scene's fallback camera needs turning back on.
+            if (_fallbackCamera == null) _fallbackCamera = GameObject.FindGameObjectWithTag(FallbackCameraTag);
+            if (_fallbackCamera != null) _fallbackCamera.SetActive(true);
+            _ready = false;
+        }
+
+        // ============================================================
+        // API
+        // ============================================================
+
+        /// <summary>
+        /// A cosmetic first-person offset, set every frame before LateUpdate (PlayerCameraBob). Position is in the
+        /// yaw pivot's space, so "down" stays down when you look up or down; tilt is pitch, yaw, roll in degrees.
+        /// Ignored in third person. Moves only the camera, never the EyePoint.
+        /// </summary>
+        public void SetViewOffset(Vector3 position, Vector3 tiltDegrees)
+        {
+            _viewOffset = position;
+            _viewTilt = Quaternion.Euler(tiltDegrees);
+        }
+
+        /// <summary>
+        /// Third person: the camera goes behind the focus point along your aim, pulled in if something is in
+        /// the way. Call every LateUpdate while it should be active (PlayerRiding does, for third-person seats).
+        /// </summary>
+        public void SetThirdPerson(Vector3 focus, float distance, Rigidbody ignore = null)
+        {
+            if (!_ready) return;
+
+            if (!_thirdPerson)
+            {
+                BeginViewBlend();
+                _thirdPerson = true;
+            }
+
+            Vector3 dir = _aim.AimDirection;
+            float dist = distance;
+            int count = Physics.SphereCastNonAlloc(focus, thirdPersonCollisionRadius, -dir, _hits, distance,
+                                                   thirdPersonCollisionMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var h = _hits[i];
+                if (h.distance <= 0f) continue;                          // overlapping at start (e.g. inside the vehicle)
+                if (ignore != null && h.rigidbody == ignore) continue;    // not our own vehicle
+                if (h.collider.transform.IsChildOf(transform)) continue;  // or ourselves
+                if (h.distance < dist) dist = h.distance;
+            }
+            dist = Mathf.Max(0.5f, dist - 0.1f);
+
+            // Just store it: LateUpdate places the camera (and blends into it after a switch).
+            _thirdPersonPos = focus - dir * dist;
+            _thirdPersonRot = Quaternion.LookRotation(dir, Vector3.up);
+        }
+
+        /// <summary>Back to first person (blends).</summary>
+        public void ClearThirdPerson()
+        {
+            if (!_thirdPerson || !_ready) return;
+            BeginViewBlend();
+            _thirdPerson = false;
+        }
+
+        /// <summary>Turn the camera off and on (UI, cutscenes...).</summary>
+        public void SetCameraEnabled(bool on)
+        {
+            if (_ready) playerCamera.enabled = on;
+        }
+
+        // ============================================================
+        // PLACEMENT (every frame)
+        // ============================================================
+
+        private void LateUpdate()
+        {
+            if (!_ready) return;
+
+            Transform cam = playerCamera.transform;
+            float ads = AimAmount(out Vector2 sightSlide);
+
+            // Where the camera should be this frame.
+            Vector3 targetPos;
+            Quaternion targetRot;
+            if (_thirdPerson)
+            {
+                targetPos = _thirdPersonPos;
+                targetRot = _thirdPersonRot;
+                ads = 0f;
+            }
+            else
+            {
+                FirstPersonPose(cam, sightSlide * ads, out targetPos, out targetRot);
+            }
+
+            if (_blendProgress < 1f)
+            {
+                _blendProgress = viewBlendTime > 0f ? Mathf.Min(1f, _blendProgress + Time.deltaTime / viewBlendTime) : 1f;
+                float t = Mathf.SmoothStep(0f, 1f, _blendProgress);   // ease in and out
+                targetPos = Vector3.Lerp(_blendFromPos, targetPos, t);
+                targetRot = Quaternion.Slerp(_blendFromRot, targetRot, t);
+            }
+
+            cam.SetPositionAndRotation(targetPos, targetRot);
+            playerCamera.fieldOfView = _baseFov * Mathf.Lerp(1f, CurrentAdsFov(), ads);
+        }
+
+        /// <summary>First person: rig pose, moved to the eyes, plus the head bob offset and the sight-line slide.</summary>
+        private void FirstPersonPose(Transform cam, Vector2 slide, out Vector3 position, out Quaternion rotation)
+        {
+            Transform pivot = cam.parent;   // the Pitch Pivot
+
+            // The head bob offset is in the yaw pivot's space; turn it into the pitch pivot's.
+            Vector3 offset = Quaternion.Inverse(pivot.localRotation) * _viewOffset;
+            Vector3 rigEye = pivot.TransformPoint(_firstPersonLocalPos);
+            position = pivot.TransformPoint(_firstPersonLocalPos + offset);
+            rotation = pivot.rotation * _firstPersonLocalRot * _viewTilt;
+
+            if (_sightline != null && _sightline.IsReady)
+                position += _sightline.EyePosition - rigEye;
+
+            position += rotation * new Vector3(slide.x, slide.y, 0f);
+        }
+
+        /// <summary>How far into aiming the gun is (0..1), and where its sight line sits from the eye (x, y).</summary>
+        private float AimAmount(out Vector2 sightSlide)
+        {
+            sightSlide = Vector2.zero;
+            if (_pose == null || _pose.Shown == null) return 0f;
+            sightSlide = new Vector2(_pose.Shown.adsSightPosition.x, _pose.Shown.adsSightPosition.y);
+            return _pose.Ads;
+        }
+
+        private float CurrentAdsFov() =>
+            _pose != null && _pose.Shown != null ? _pose.Shown.adsFovMultiplier : 1f;
+
+        /// <summary>Start blending from wherever the camera is right now.</summary>
+        private void BeginViewBlend()
+        {
+            _blendFromPos = playerCamera.transform.position;
+            _blendFromRot = playerCamera.transform.rotation;
+            _blendProgress = 0f;
+        }
+    }
+}

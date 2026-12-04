@@ -1,0 +1,19 @@
+{
+    "name": "Hotshot.Combat",
+    "rootNamespace": "Hotshot.Combat",
+    "references": [
+        "Hotshot.Core",
+        "Hotshot.Audio",
+        "Hotshot.Interaction",
+        "Unity.Netcode.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

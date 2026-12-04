@@ -1,0 +1,23 @@
+{
+    "name": "Hotshot.Vehicles",
+    "rootNamespace": "Hotshot.Vehicles",
+    "references": [
+        "Hotshot.Core",
+        "Hotshot.World",
+        "Hotshot.Interaction",
+        "Hotshot.Combat",
+        "Hotshot.Audio",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
