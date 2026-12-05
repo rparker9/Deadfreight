@@ -1366,6 +1366,7 @@ GameObject:
   - component: {fileID: 8915519870896995753}
   - component: {fileID: 1514210566166321082}
   - component: {fileID: 6497121279037949932}
+  - component: {fileID: -4705548068796739799}
   m_Layer: 8
   m_Name: Vehicle
   m_TagString: Untagged
@@ -1545,7 +1546,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VehicleEngine
   maxForce: 6200
-  power: 70000
+  power: 60000
   reverseForce: 3100
   maxForwardSpeed: 30
   maxReverseSpeed: 10
@@ -1624,6 +1625,10 @@ MonoBehaviour:
   headlightsOnAtStart: 0
   driftBrakeDecel: 3
   driftBrakeHold: 0.3
+  driftEntryFlash: 0.3
+  counterSteerRate: 4
+  counterSteerFlicker: 0.12
+  counterSteerGap: 0.25
   emissives:
   - {fileID: 2100000, guid: 0c34b89be24022d41b091b129ff4a08e, type: 2}
 --- !u!114 &5459021474432624935
@@ -1730,6 +1735,20 @@ MonoBehaviour:
   exitDriveAfter: 1.2
   exitDriveSpeed: 2
   exitDriveTime: 0.5
+--- !u!114 &-4705548068796739799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83726a3ed0e252a49bcd48cd960f374b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hotshot.Vehicles::Hotshot.Vehicles.VehicleTireMarks
+  sprayHeight: 0.1
+  sprayLift: 0.6
 --- !u!1 &3480582597879332454
 GameObject:
   m_ObjectHideFlags: 0

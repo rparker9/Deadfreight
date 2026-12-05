@@ -32,6 +32,12 @@ namespace Hotshot.Vehicles
         /// <summary>How hard the tyres are skidding, 0..1 (the worst wheel). For the skid sound.</summary>
         public float Skid;
 
+        /// <summary>Forward speed (m/s), rounded to 0.1. For camera effects: clients' copies have no physics velocity.</summary>
+        public float ForwardSpeed;
+
+        /// <summary>Turn rate around the vehicle's up axis (degrees per second, + = right), rounded to 0.5. For camera effects.</summary>
+        public float YawRate;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref SteerAngle);
@@ -41,6 +47,8 @@ namespace Hotshot.Vehicles
             serializer.SerializeValue(ref Throttle);
             serializer.SerializeValue(ref EngineOn);
             serializer.SerializeValue(ref Skid);
+            serializer.SerializeValue(ref ForwardSpeed);
+            serializer.SerializeValue(ref YawRate);
         }
 
         public bool Equals(VehicleNetState other) =>
@@ -50,9 +58,11 @@ namespace Hotshot.Vehicles
             Headlights == other.Headlights &&
             Mathf.Approximately(Throttle, other.Throttle) &&
             EngineOn == other.EngineOn &&
-            Mathf.Approximately(Skid, other.Skid);
+            Mathf.Approximately(Skid, other.Skid) &&
+            Mathf.Approximately(ForwardSpeed, other.ForwardSpeed) &&
+            Mathf.Approximately(YawRate, other.YawRate);
 
         public override bool Equals(object obj) => obj is VehicleNetState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn, Skid);
+        public override int GetHashCode() => HashCode.Combine(HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn, Skid), ForwardSpeed, YawRate);
     }
 }

@@ -33,14 +33,19 @@ namespace Hotshot.Vehicles
         [Tooltip("Seconds to wait for ground to exist (the level may still be building) before giving up loudly.")]
         [SerializeField, Min(0f)] private float groundTimeout = 10f;
 
-        private static readonly HashSet<Vehicle> Placed = new();   // vehicles some VehicleSpawn is responsible for
+        // Which spawn is responsible for which vehicle. Static, so it outlives play sessions when Enter Play Mode
+        // Options skip the domain reload: cleared on every entry below, and stale entries (destroyed spawns) ignored.
+        private static readonly Dictionary<Vehicle, VehicleSpawn> Owners = new();
         private static readonly RaycastHit[] Hits = new RaycastHit[16];
 
         private bool _done;
         private float _waited;
 
         /// <summary>True if a VehicleSpawn in the loaded scenes places this vehicle.</summary>
-        public static bool HasSpawnFor(Vehicle v) => v != null && Placed.Contains(v);
+        public static bool HasSpawnFor(Vehicle v) => v != null && Owners.TryGetValue(v, out var spawn) && spawn != null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Owners.Clear();
 
         private void Awake()
         {
@@ -50,8 +55,10 @@ namespace Hotshot.Vehicles
                 enabled = false;
                 return;
             }
-            if (!Placed.Add(vehicle))
-                Debug.LogError($"[VehicleSpawn] '{name}': '{vehicle.name}' already has a VehicleSpawn. Use one per vehicle.", this);
+            if (Owners.TryGetValue(vehicle, out var other) && other != null && other != this)
+                Debug.LogError($"[VehicleSpawn] '{name}': '{vehicle.name}' already has a VehicleSpawn ('{other.name}'). Use one per vehicle.", this);
+            else
+                Owners[vehicle] = this;
 
             if (GetComponentInParent<Hotshot.Core.PlayerSpawn>() == null)
                 Debug.LogWarning($"[VehicleSpawn] '{name}' isn't a child of the PlayerSpawn, so it won't follow it when the spawn moves.", this);
@@ -59,7 +66,11 @@ namespace Hotshot.Vehicles
 
         private void OnDestroy()
         {
-            if (vehicle != null) Placed.Remove(vehicle);
+            // Remove by owner, not by vehicle: the vehicle may already be destroyed (and compare as null).
+            Vehicle key = null;
+            foreach (var pair in Owners)
+                if (ReferenceEquals(pair.Value, this)) { key = pair.Key; break; }
+            if (!ReferenceEquals(key, null)) Owners.Remove(key);
         }
 
         private void Update()

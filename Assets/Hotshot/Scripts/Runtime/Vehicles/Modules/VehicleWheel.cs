@@ -49,6 +49,10 @@ namespace Hotshot.Vehicles
         /// <summary>Surface under the wheel (null = default).</summary>
         public GroundSurface Surface { get; private set; }
 
+        /// <summary>All machines: where the tyre touches the ground, and the ground's normal there (valid while grounded).</summary>
+        public Vector3 ContactPoint => _hit.point;
+        public Vector3 ContactNormal => _hit.normal;
+
         // ---- Debug (server, last physics step) ----
         public float LastSideForce { get; private set; }
         public float LastRollForce { get; private set; }

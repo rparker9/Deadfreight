@@ -762,12 +762,12 @@ MonoBehaviour:
   maxFovAdd: 26
   fovResponse: 6
   pullBackAtTopSpeed: 1.2
-  dropAtTopSpeed: 0.35
+  dropAtTopSpeed: 0.45
   accelLag: 0.12
   accelLagLimits: {x: -0.6, y: 1.2}
-  shakeStart: 0.9
+  shakeStart: 0.8
   shakeAtTopSpeed: 0.35
-  skidShake: 0.05
+  skidShake: 0.1
   shakeFrequency: 12
   bankPerTurnRate: 0.04
   maxBank: 3
@@ -1046,7 +1046,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.01
-  far clip plane: 1000
+  far clip plane: 5000
   field of view: 70
   orthographic: 0
   orthographic size: 5

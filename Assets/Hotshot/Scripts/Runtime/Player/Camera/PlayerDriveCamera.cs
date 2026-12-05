@@ -16,8 +16,9 @@ namespace Hotshot.Player
     ///   - The horizon banks into turns.
     ///   - Optional: a post-processing profile (motion blur, lens distortion, chromatic aberration...) fades in
     ///     at high speed.
-    /// Everything fades in when you take the wheel and out when you leave it. Speed is measured from the vehicle's
-    /// movement, so it works on clients too (their copy of the vehicle has no physics velocity).
+    /// Everything fades in when you take the wheel and out when you leave it. Speed and turn rate come from the
+    /// server (VehicleNetState), not from how the local copy moves: a client's copy is moved by network
+    /// interpolation, whose uneven steps made the acceleration effects jerk the camera back and forth.
     /// </summary>
     [DefaultExecutionOrder(-60)]   // before PlayerRiding (-50) places the seat camera, before PlayerCamera (105)
     [DisallowMultipleComponent]
@@ -92,13 +93,14 @@ namespace Hotshot.Player
         private VehicleSeat _seat;
         private Vehicle _vehicle;
         private float _topSpeed;
-        private Vector3 _lastPos;
-        private float _lastYaw;
+        private float _lastNetSpeed;    // the synced speed when it last changed...
+        private float _lastNetTime;     // ...and when
         private bool _hasLast;
 
         private float _active;          // 0..1, fades in while driving
         private float _speed;           // smoothed forward speed, m/s
         private float _accel;           // smoothed forward acceleration, m/s²
+        private float _accelTarget;     // latest acceleration sample, m/s²
         private float _yawRate;         // smoothed, °/s
         private float _fov, _bank;
         private float _shakeSeed;
@@ -219,24 +221,34 @@ namespace Hotshot.Player
 
         private void Measure(float dt)
         {
-            Transform v = _vehicle.transform;
-            Vector3 pos = v.position;
-            float yaw = v.eulerAngles.y;
-            if (_hasLast)
+            VehicleNetState state = _vehicle.State;
+            float now = Time.time;
+
+            // Acceleration from the synced speed, sampled only when a new value arrives (it updates at the
+            // network tick, not every frame), over the real time between values.
+            if (!_hasLast)
             {
-                Vector3 velocity = (pos - _lastPos) / dt;
-                if (velocity.sqrMagnitude < 150f * 150f)   // ignore teleports
-                {
-                    float forward = Vector3.Dot(velocity, v.forward);
-                    float previous = _speed;
-                    _speed = Damp(_speed, forward, speedSmoothing, dt);
-                    _accel = Damp(_accel, (_speed - previous) / dt, accelSmoothing, dt);
-                    _yawRate = Damp(_yawRate, Mathf.DeltaAngle(_lastYaw, yaw) / dt, speedSmoothing, dt);
-                }
+                _lastNetSpeed = state.ForwardSpeed;
+                _lastNetTime = now;
+                _speed = state.ForwardSpeed;
+                _hasLast = true;
             }
-            _lastPos = pos;
-            _lastYaw = yaw;
-            _hasLast = true;
+            else if (!Mathf.Approximately(state.ForwardSpeed, _lastNetSpeed))
+            {
+                float gap = now - _lastNetTime;
+                float sample = gap > 0.005f && gap < 0.5f ? (state.ForwardSpeed - _lastNetSpeed) / gap : 0f;
+                _accelTarget = sample;
+                _lastNetSpeed = state.ForwardSpeed;
+                _lastNetTime = now;
+            }
+            else if (now - _lastNetTime > 0.25f)
+            {
+                _accelTarget = 0f;   // no change for a while: steady speed
+            }
+
+            _speed = Damp(_speed, state.ForwardSpeed, speedSmoothing, dt);
+            _accel = Damp(_accel, _accelTarget, accelSmoothing, dt);
+            _yawRate = Damp(_yawRate, state.YawRate, speedSmoothing, dt);
         }
 
         private static float Damp(float current, float target, float rate, float dt) =>

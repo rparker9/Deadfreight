@@ -141,6 +141,10 @@ namespace Hotshot.Vehicles
             foreach (var module in _modules)
                 module.Simulate(in _lastControls, ref _working, dt);
 
+            // Motion for camera effects on every machine. Rounded so it only resyncs when it really changes.
+            _working.ForwardSpeed = Mathf.Round(ForwardSpeed * 10f) / 10f;
+            _working.YawRate = Mathf.Round(Vector3.Dot(_rb.angularVelocity, transform.up) * Mathf.Rad2Deg * 2f) / 2f;
+
             if (!_working.Equals(_netState.Value))
                 _netState.Value = _working;
 
