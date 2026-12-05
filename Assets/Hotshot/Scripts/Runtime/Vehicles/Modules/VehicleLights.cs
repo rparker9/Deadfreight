@@ -18,9 +18,17 @@ namespace Hotshot.Vehicles
     ///   - drift button (VehicleDrift): a flash as the drift starts (a trail-brake dab to throw the weight
     ///     forward), and short flickers when the driver swings the steering hard against the drift (a
     ///     left-foot dab to adjust the angle). Faked too: it reads instantly to anyone watching.
-    /// Nobody driving = off (a parked vehicle holds its brake, but there's no foot on the pedal).
+    /// Nobody driving, or parked (double-tap brake) = off: the brake is held, but there's no foot on the pedal.
     ///
     /// Headlights: on/off, toggled by the driver (VehicleSeating.ServerToggleHeadlights). Tail lights follow them.
+    ///
+    /// Breaking: each light breaks on its own. Damage that lands near a light wears it down, more the closer it lands;
+    /// after Light Strength damage it's smashed and stays dark. So shooting out one headlight leaves the other on,
+    /// and a corner crash takes out that corner's lights.
+    ///   - Bullets (damage with an attacker): within Break Radius of the light, measured in 3D.
+    ///   - Crashes (no attacker): within Crash Break Radius, measured flat (seen from above). A crash's contact point
+    ///     can be anywhere up the bumper or the tree trunk, so its height says little about what got hit.
+    /// Decided on the server, synced as VehicleNetState.BrokenLights.
     /// </summary>
     public sealed class VehicleLights : VehicleModule
     {
@@ -53,6 +61,16 @@ namespace Hotshot.Vehicles
         [Tooltip("Minimum gap (seconds) between counter-steer flickers, so a sawing wheel blinks instead of staying lit.")]
         [Unit("s")][SerializeField, Min(0f)] private float counterSteerGap = 0.25f;
 
+        [Header("Breaking")]
+        [Tooltip("Damage a light takes before it's smashed. A rifle round (~30) on the lamp breaks it at 25.")]
+        [SerializeField, Min(0.1f)] private float lightStrength = 25f;
+        [Tooltip("Bullets further than this (m) from a light don't touch it. Closer in counts for more: " +
+                 "full at the light, nothing at this distance.")]
+        [Unit("m")][SerializeField, Min(0.01f)] private float breakRadius = 0.45f;
+        [Tooltip("Crashes further than this (m) from a light, measured flat (ignoring height), don't touch it. " +
+                 "Bigger than Break Radius: a crash's contact point is rough, and a crash crumples a wide area.")]
+        [Unit("m")][SerializeField, Min(0.01f)] private float crashBreakRadius = 0.9f;
+
         [Header("Emissive Materials")]
         [SerializeField] private Material[] emissives = new Material[0];
 
@@ -65,6 +83,16 @@ namespace Hotshot.Vehicles
 
         // Every machine: each light's intensity as set in the prefab = its "full on".
         private float[] _brakeFull, _headFull, _tailFull;
+
+        // Every machine: every light, in bit order (brake lights, headlights, tail lights), and how many are broken.
+        private Light[] _all;
+        private uint _brokenShown;
+
+        // Server: health left per light (index as in _all), and which are broken
+        private float[] _lightHealth;
+        private uint _broken;
+        private VehicleDamage _damage;
+        private bool _subscribed;
 
         // Server
         private VehicleBrakes _brakes;
@@ -92,6 +120,17 @@ namespace Hotshot.Vehicles
 
             _headlightsOn = headlightsOnAtStart;
 
+            _all = new Light[brakeLights.Length + headlights.Length + tailLights.Length];
+            brakeLights.CopyTo(_all, 0);
+            headlights.CopyTo(_all, brakeLights.Length);
+            tailLights.CopyTo(_all, brakeLights.Length + headlights.Length);
+            if (_all.Length > 32)
+                Debug.LogError($"[VehicleLights] {Vehicle.name}: {_all.Length} lights, but only 32 can break separately. " +
+                               "The rest never break.", this);
+            _lightHealth = new float[_all.Length];
+            for (int i = 0; i < _lightHealth.Length; i++) _lightHealth[i] = lightStrength;
+            _broken = 0;
+
             // Emissive materials: on when the lights are on, off when they're off. This is purely cosmetic.
             bool emissiveOn = _headlightsOn;
             for (int i = 0; i < emissives.Length; i++)
@@ -104,6 +143,49 @@ namespace Hotshot.Vehicles
         // ============================================================
         // SERVER
         // ============================================================
+
+        private void OnDestroy()
+        {
+            if (_subscribed && _damage != null && _damage.Health != null)
+                _damage.Health.Damaged -= OnDamaged;
+        }
+
+        /// <summary>Every machine: how many lights are smashed, of how many.</summary>
+        public int BrokenCount => CountBits(_brokenShown);
+        public int LightCount => _all != null ? Mathf.Min(_all.Length, 32) : 0;
+
+        /// <summary>SERVER: damage near a light wears it down; past Light Strength it's smashed for good.</summary>
+        private void OnDamaged(Hotshot.Combat.DamageInfo damage)
+        {
+            if (!Vehicle.IsServer || damage.Amount <= 0f) return;
+
+            bool crash = damage.AttackerClientId == VehicleDamage.NoAttacker;
+            float radius = crash ? crashBreakRadius : breakRadius;
+            Transform root = Vehicle.transform;
+            Vector3 hit = root.InverseTransformPoint(damage.Point);
+
+            int count = Mathf.Min(_all.Length, 32);
+            for (int i = 0; i < count; i++)
+            {
+                uint bit = 1u << i;
+                if ((_broken & bit) != 0 || _all[i] == null) continue;
+
+                Vector3 offset = root.InverseTransformPoint(_all[i].transform.position) - hit;
+                if (crash) offset.y = 0f;   // flat: contact heights are unreliable
+                float distance = offset.magnitude;
+                if (distance >= radius) continue;
+
+                _lightHealth[i] -= damage.Amount * (1f - distance / radius);
+                if (_lightHealth[i] <= 0f) _broken |= bit;
+            }
+        }
+
+        private static int CountBits(uint v)
+        {
+            int n = 0;
+            for (; v != 0; v &= v - 1) n++;
+            return n;
+        }
 
         /// <summary>SERVER: brake-light dabs for the drift button: a flash on entry, flickers on hard counter-steer.</summary>
         private void DriftButtonFlashes(in VehicleControls controls, float dt)
@@ -139,6 +221,17 @@ namespace Hotshot.Vehicles
 
         public override void Simulate(in VehicleControls controls, ref VehicleNetState state, float dt)
         {
+            // Hook up to damage on the first server step: at bind time VehicleDamage may not have found its Health yet.
+            if (!_subscribed)
+            {
+                _subscribed = true;
+                _damage = Vehicle.Damage;
+                if (_damage != null && _damage.Health != null)
+                    _damage.Health.Damaged += OnDamaged;   // raised on the server only
+                else
+                    Debug.LogWarning($"[VehicleLights] {Vehicle.name}: no VehicleDamage with a Health, so the lights can't be broken.", this);
+            }
+
             // Speed loss every step (even when it isn't used), so the smoothing is always warm.
             float speed = Vehicle.Body.linearVelocity.magnitude;
             float loss = dt > 0f ? (_lastSpeed - speed) / dt : 0f;
@@ -152,12 +245,13 @@ namespace Hotshot.Vehicles
 
             DriftButtonFlashes(controls, dt);
 
-            bool pedal = state.Brake > 0f                     // Space (VehicleBrakes ran before us)
+            bool pedal = (state.Brake > 0f && !state.Parked)  // Space (VehicleBrakes ran before us). Parked: no foot on it
                          || controls.Throttle < -0.01f         // reversing, or S against forward motion
                          || (controls.Throttle > 0.01f && Vehicle.ForwardSpeed < -RollingBackSpeed);
 
             state.BrakeLights = Vehicle.HasControlSource && (pedal || _driftHold > 0f);
             state.Headlights = _headlightsOn;
+            state.BrokenLights = _broken;
 
             // Emissive materials: on when the lights are on, off when they're off. This is purely cosmetic.
             bool emissiveOn = state.BrakeLights || state.Headlights;
@@ -175,25 +269,27 @@ namespace Hotshot.Vehicles
         {
             float step = fadeTime > 0f ? dt / fadeTime : 1f;
 
-            // Smashed lights stay dark whatever the switches say. Zones are synced, so every machine agrees.
-            VehicleDamage damage = Vehicle.Damage;
-            bool front = damage == null || damage.HeadlightsWork;
-            bool rear = damage == null || damage.RearLightsWork;
-
-            Fade(brakeLights, _brakeFull, state.BrakeLights && rear, step);
-            Fade(headlights, _headFull, state.Headlights && front, step);
-            Fade(tailLights, _tailFull, state.Headlights && rear, step);
+            // Smashed lights stay dark whatever the switches say. BrokenLights is synced, so every machine agrees.
+            _brokenShown = state.BrokenLights;
+            Fade(brakeLights, _brakeFull, state.BrakeLights, 0, step);
+            Fade(headlights, _headFull, state.Headlights, brakeLights.Length, step);
+            Fade(tailLights, _tailFull, state.Headlights, brakeLights.Length + headlights.Length, step);
         }
 
-        /// <summary>Moves each light toward full or off; a light at zero is disabled (no cost, no shadows).</summary>
-        private static void Fade(Light[] lights, float[] full, bool on, float step)
+        /// <summary>
+        /// Moves each light toward full or off (off if it's broken); a light at zero is disabled (no cost, no shadows).
+        /// firstBit = where this array starts in the BrokenLights bits.
+        /// </summary>
+        private void Fade(Light[] lights, float[] full, bool on, int firstBit, float step)
         {
             for (int i = 0; i < lights.Length; i++)
             {
                 Light light = lights[i];
                 if (light == null) continue;
 
-                light.intensity = Mathf.MoveTowards(light.intensity, on ? full[i] : 0f, full[i] * step);
+                int bit = firstBit + i;
+                bool broken = bit < 32 && (_brokenShown & (1u << bit)) != 0;
+                light.intensity = Mathf.MoveTowards(light.intensity, on && !broken ? full[i] : 0f, full[i] * step);
                 light.enabled = light.intensity > 0f;
             }
         }

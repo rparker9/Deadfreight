@@ -20,6 +20,9 @@ namespace Hotshot.Vehicles
         /// <summary>Brake lights on (VehicleLights decides: braking, reversing, slowing in a drift).</summary>
         public bool BrakeLights;
 
+        /// <summary>The driver parked it (double-tap brake): the brake is held fully on until they drive off.</summary>
+        public bool Parked;
+
         /// <summary>Headlights (and tail lights) on.</summary>
         public bool Headlights;
 
@@ -32,6 +35,9 @@ namespace Hotshot.Vehicles
         /// <summary>How hard the tyres are skidding, 0..1 (the worst wheel). For the skid sound.</summary>
         public float Skid;
 
+        /// <summary>Lights smashed by damage: bit i = VehicleLights' light i (brake lights, then headlights, then tail lights).</summary>
+        public uint BrokenLights;
+
         /// <summary>Forward speed (m/s), rounded to 0.1. For camera effects: clients' copies have no physics velocity.</summary>
         public float ForwardSpeed;
 
@@ -43,10 +49,12 @@ namespace Hotshot.Vehicles
             serializer.SerializeValue(ref SteerAngle);
             serializer.SerializeValue(ref Brake);
             serializer.SerializeValue(ref BrakeLights);
+            serializer.SerializeValue(ref Parked);
             serializer.SerializeValue(ref Headlights);
             serializer.SerializeValue(ref Throttle);
             serializer.SerializeValue(ref EngineOn);
             serializer.SerializeValue(ref Skid);
+            serializer.SerializeValue(ref BrokenLights);
             serializer.SerializeValue(ref ForwardSpeed);
             serializer.SerializeValue(ref YawRate);
         }
@@ -55,14 +63,16 @@ namespace Hotshot.Vehicles
             Mathf.Approximately(SteerAngle, other.SteerAngle) &&
             Mathf.Approximately(Brake, other.Brake) &&
             BrakeLights == other.BrakeLights &&
+            Parked == other.Parked &&
             Headlights == other.Headlights &&
             Mathf.Approximately(Throttle, other.Throttle) &&
             EngineOn == other.EngineOn &&
             Mathf.Approximately(Skid, other.Skid) &&
+            BrokenLights == other.BrokenLights &&
             Mathf.Approximately(ForwardSpeed, other.ForwardSpeed) &&
             Mathf.Approximately(YawRate, other.YawRate);
 
         public override bool Equals(object obj) => obj is VehicleNetState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn, Skid), ForwardSpeed, YawRate);
+        public override int GetHashCode() => HashCode.Combine(HashCode.Combine(SteerAngle, Brake, BrakeLights, Headlights, Throttle, EngineOn, Skid), ForwardSpeed, YawRate, BrokenLights, Parked);
     }
 }

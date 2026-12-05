@@ -116,16 +116,23 @@ namespace Hotshot.Vehicles
             float forwardSpeed = Vector3.Dot(velocity, forward);
             float sideSpeed = Vector3.Dot(velocity, side);
 
+            // Gravity's pull along the ground this step. Friction has to hold against that as well as cancel the
+            // motion so far; cancelling motion alone leaves a creep of g·sin(slope)·dt every step, so a braked,
+            // parked vehicle slides slowly down any slope.
+            Vector3 gravity = rb.useGravity ? Physics.gravity : Vector3.zero;
+            float gravityForward = Vector3.Dot(gravity, forward);
+            float gravitySide = Vector3.Dot(gravity, side);
+
             // Sideways: cancel slip, up to what friction allows (so hard turns / tipping can still slide).
             // The handbrake takes most of that grip away, so the wheel drifts.
             float driftGrip = Mathf.Lerp(1f, profile.driftGrip, HandbrakeInput);
-            float sideNeeded = -sideSpeed * massShare / dt;
+            float sideNeeded = -(sideSpeed / dt + gravitySide) * massShare;
             float sideMax = profile.lateralFriction * grip * driftGrip * SideGripScale * Load;
             float sideForce = Mathf.Clamp(sideNeeded, -sideMax, sideMax);
 
             // Rolling: resist motion (+brake), but never push it backwards (clamped to what stops it).
             float mu = profile.rollingResistance * rollMul + BrakeInput * profile.brakeFriction * grip;
-            float rollNeeded = -forwardSpeed * massShare / dt;
+            float rollNeeded = -(forwardSpeed / dt + gravityForward) * massShare;
             float rollMax = mu * Load;
             float rollForce = Mathf.Clamp(rollNeeded, -rollMax, rollMax);
 

@@ -207,8 +207,9 @@ namespace Hotshot.Vehicles
                + $"Dents {damage.Dents.Count}   Holes {damage.Holes.Count}");
             Line($"Front {Zone(damage, VehicleZone.Front)}   Rear {Zone(damage, VehicleZone.Rear)}   "
                + $"Left {Zone(damage, VehicleZone.Left)}   Right {Zone(damage, VehicleZone.Right)}");
-            Line($"Engine power {damage.EnginePower:0.00}   Steer pull {damage.SteerPull,5:0.00}   "
-               + $"{Flag("HEADLIGHTS OUT", !damage.HeadlightsWork)}  {Flag("REAR LIGHTS OUT", !damage.RearLightsWork)}");
+            VehicleLights lights = damage.GetComponent<Vehicle>() is Vehicle v ? v.GetModule<VehicleLights>() : null;
+            string broken = lights != null ? $"Lights broken {lights.BrokenCount}/{lights.LightCount}" : "no VehicleLights";
+            Line($"Engine power {damage.EnginePower:0.00}   Steer pull {damage.SteerPull,5:0.00}   {broken}");
         }
 
         private static string Zone(VehicleDamage damage, VehicleZone zone)

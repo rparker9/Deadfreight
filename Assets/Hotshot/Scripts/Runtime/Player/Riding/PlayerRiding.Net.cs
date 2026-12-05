@@ -31,6 +31,13 @@ namespace Hotshot.Player
         }
 
         [Rpc(SendTo.Server)]
+        private void ToggleParkServerRpc()
+        {
+            if (_vehicle != null)
+                _vehicle.ServerTogglePark(OwnerClientId);
+        }
+
+        [Rpc(SendTo.Server)]
         private void ExitServerRpc()
         {
             VehicleSeating vehicle = _state.SeatVehicle;

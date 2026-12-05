@@ -20,6 +20,8 @@ namespace Hotshot.Player
     {
         [Tooltip("Driver input sends per second")]
         [Unit("Hz")][SerializeField] private float inputSendRate = 20f;
+        [Tooltip("Driver: two brake presses this close together (s) park the vehicle, or release park.")]
+        [Unit("s")][SerializeField, Min(0.05f)] private float parkDoubleTapTime = 0.3f;
 
         private PlayerSyncedState _state;
         private KinematicCharacterMotor _motor;
@@ -38,6 +40,7 @@ namespace Hotshot.Player
         private bool _brake;
         private bool _drift;            // arcade drift button held
         private bool _warnedDriftAngles;
+        private float _lastBrakeTap = float.NegativeInfinity;
         private bool _freeLook;         // camera steering ignores the camera while held...
         private float _heldYaw;         // ...and holds this heading: the vehicle's when it was pressed
         private float _nextSendTime;
@@ -84,6 +87,18 @@ namespace Hotshot.Player
         {
             _throttle = Mathf.Clamp(throttle, -1f, 1f);
             _steer = Mathf.Clamp(steer, -1f, 1f);
+            // Double-tap brake = park / unpark. Counted on press, not hold.
+            if (brake && !_brake && IsOwner && IsDriving)
+            {
+                float now = Time.unscaledTime;
+                if (now - _lastBrakeTap <= parkDoubleTapTime)
+                {
+                    ToggleParkServerRpc();
+                    _lastBrakeTap = float.NegativeInfinity;   // a third tap starts a new pair
+                }
+                else _lastBrakeTap = now;
+            }
+
             _brake = brake;
             _drift = drift;
 

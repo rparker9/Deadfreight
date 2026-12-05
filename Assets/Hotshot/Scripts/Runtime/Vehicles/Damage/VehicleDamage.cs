@@ -45,8 +45,6 @@ namespace Hotshot.Vehicles
         [SerializeField, Range(0f, 1f)] private float minEnginePower = 0.4f;
         [Tooltip("Steering pull toward a destroyed side, as a share of full steering")]
         [SerializeField, Range(0f, 1f)] private float maxSteerPull = 0.2f;
-        [Tooltip("A zone's lights break when its condition drops below this (front: headlights, rear: brake and tail lights)")]
-        [SerializeField, Range(0f, 1f)] private float lightsBreakBelow = 0.25f;
 
         [Header("Crashes")]
         [Tooltip("What can damage the vehicle by hitting it. Leave out the Player layer so running into people doesn't hurt it.")]
@@ -148,9 +146,6 @@ namespace Hotshot.Vehicles
 
         /// <summary>Steering added by a bent frame, -1..1 like VehicleControls.Steer. Negative pulls left.</summary>
         public float SteerPull => (Condition(VehicleZone.Left) - Condition(VehicleZone.Right)) * maxSteerPull;
-
-        public bool HeadlightsWork => Condition(VehicleZone.Front) >= lightsBreakBelow;
-        public bool RearLightsWork => Condition(VehicleZone.Rear) >= lightsBreakBelow;
 
         // ============================================================
         // LIFECYCLE

@@ -16,6 +16,10 @@ namespace Hotshot.Vehicles
     /// when moving. With the gas held they spin instead, like a burnout: no drag, and they keep
     /// sliding even when slow, so holding gas, handbrake and full lock does donuts. The engine
     /// keeps pulling throughout.
+    ///
+    /// Park (driver double-taps the brake, VehicleSeating.ServerTogglePark): the brake is held fully on with no input,
+    /// so the driver can sit still on a slope with nothing pressed. Pressing the gas or reverse drives off and
+    /// releases it; another double-tap releases it too. It survives the driver getting out and back in.
     /// </summary>
     public sealed class VehicleBrakes : VehicleModule
     {
@@ -36,7 +40,21 @@ namespace Hotshot.Vehicles
         [Tooltip("Off the gas, below this speed (m/s) the handbrake doesn't slide the wheels; it fades in over the next 2 m/s. Stops slides while crawling. On the gas it always slides.")]
         [Unit("m/s")][SerializeField] private float handbrakeMinSpeed = 4f;
 
+        [Header("Park")]
+        [Tooltip("Gas or reverse past this (0..1) releases park, so the driver just drives off.")]
+        [Range(0.01f, 1f)][SerializeField] private float driveOffThrottle = 0.1f;
+
         private float _handbrake;       // server: the handbrake as applied, 0..1
+        private bool _parked;           // server
+
+        /// <summary>Server: parked by the driver (brake held on with no input).</summary>
+        public bool Parked => _parked;
+
+        /// <summary>SERVER: park, or release park.</summary>
+        public void ServerTogglePark()
+        {
+            if (Vehicle.IsServer) _parked = !_parked;
+        }
 
         public override int Order => VehicleModuleOrder.Brakes;
 
@@ -45,8 +63,14 @@ namespace Hotshot.Vehicles
 
         public override void Simulate(in VehicleControls controls, ref VehicleNetState state, float dt)
         {
-            bool releasing = controls.Brake < state.Brake;
-            state.Brake = Ramp(state.Brake, controls.Brake, releasing ? releaseResponse : response, dt);
+            // Driving off releases park (only with a driver: the no-driver controls have no throttle anyway).
+            if (_parked && Vehicle.HasControlSource && Mathf.Abs(controls.Throttle) > driveOffThrottle)
+                _parked = false;
+            state.Parked = _parked;
+
+            float brakeTarget = _parked ? 1f : controls.Brake;
+            bool releasing = brakeTarget < state.Brake;
+            state.Brake = Ramp(state.Brake, brakeTarget, releasing ? releaseResponse : response, dt);
             // Handbrake with no gas: the rear wheels lock, slide and slow down (only when moving).
             // Handbrake with gas: they spin instead, so they keep sliding even when slow, and don't drag: donuts.
             float gas = Mathf.Clamp01(controls.Throttle);

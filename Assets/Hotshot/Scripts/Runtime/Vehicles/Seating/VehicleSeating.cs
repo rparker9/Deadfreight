@@ -132,6 +132,21 @@ namespace Hotshot.Vehicles
             lights.ServerToggleHeadlights();
         }
 
+        /// <summary>Park toggle (double-tap brake) from the driver's machine. Ignored unless that client is in a driver seat.</summary>
+        public void ServerTogglePark(ulong clientId)
+        {
+            if (!RequireServer()) return;
+            if (!IsDriver(clientId)) return;
+
+            var brakes = _vehicle.GetModule<VehicleBrakes>();
+            if (brakes == null)
+            {
+                Debug.LogError($"[VehicleSeating] {name}: no VehicleBrakes module, so the vehicle can't park.", this);
+                return;
+            }
+            brakes.ServerTogglePark();
+        }
+
         /// <summary>IVehicleControlSource: called by the vehicle every physics step.</summary>
         public VehicleControls GetControls() => _driverControls;
 

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8f3b44a36b64476a165d822e7530254, type: 3}
   m_Name: CarWheelProfile
   m_EditorClassIdentifier: Assembly-CSharp::WheelProfile
-  radius: 0.39
+  radius: 0.51
   suspensionTravel: 0.2
   castRadiusScale: 1
   spring: 31000
