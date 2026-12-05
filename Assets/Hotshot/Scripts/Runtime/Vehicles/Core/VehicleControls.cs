@@ -22,12 +22,16 @@ namespace Hotshot.Vehicles
         /// <summary>0 (off) .. 1 (full). Rear wheels lose grip to drift; the engine keeps pulling.</summary>
         public float Handbrake;
 
-        public VehicleControls(float throttle, float steer, float brake, float handbrake = 0f)
+        /// <summary>Held: arcade drift (VehicleDrift). The side comes from Steer when it starts.</summary>
+        public bool Drift;
+
+        public VehicleControls(float throttle, float steer, float brake, float handbrake = 0f, bool drift = false)
         {
             Throttle = Mathf.Clamp(throttle, -1f, 1f);
             Steer = Mathf.Clamp(steer, -1f, 1f);
             Brake = Mathf.Clamp01(brake);
             Handbrake = Mathf.Clamp01(handbrake);
+            Drift = drift;
         }
 
         /// <summary>No input, brake fully on. Used when nothing is controlling the vehicle.</summary>

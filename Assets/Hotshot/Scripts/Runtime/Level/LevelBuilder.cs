@@ -12,8 +12,8 @@ namespace Hotshot.Level
     /// Generates a plan from the seed and region, and builds it in the scene: the terrain, painted
     /// with the region's zones and carved for the roads, the zones' ground cover (rocks, trees,
     /// foliage), the roads, the water surface, a placeholder box at each place, and the region's
-    /// atmosphere handed to the scene's DayNightCycle. The player spawn and the vehicle go to the
-    /// start.
+    /// atmosphere handed to the scene's DayNightCycle. The player spawn goes to the start.
+    /// The vehicle is placed by the scene's VehicleSpawn, not here.
     /// </summary>
     public sealed class LevelBuilder : MonoBehaviour
     {
@@ -23,8 +23,6 @@ namespace Hotshot.Level
         [Tooltip("The level's region. The lobby sets it from the chosen heist; set here for testing.")]
         [SerializeField] RegionProfile region;
         [SerializeField] Transform playerSpawn;
-        [Tooltip("The vehicle the run starts with. Moved to the start, pulled over beside the road, when the level is built.")]
-        [SerializeField] Transform vehicle;
         [Tooltip("Optional. Gets the region's day-night look when the level is built.")]
         [SerializeField] DayNightCycle dayNight;
         [SerializeField] int seed = 1;
@@ -36,9 +34,6 @@ namespace Hotshot.Level
         static readonly Color RoadColor = new(0.45f, 0.38f, 0.30f);        // for no road material: packed dirt
         const float MainRoadLift = 0.15f;   // metres the main road's mesh sits above the carved ground
         const float BranchLift = 0.10f;     // ...and branches', a little lower
-        const int VehicleAhead = 5;         // road samples (2 m each) the vehicle waits ahead of the player
-        const float VehicleSideGap = 2.5f;  // metres from the road's edge to the vehicle's centre: on the carved flat
-        const float VehicleDrop = 0.5f;     // metres above the ground it starts, to settle onto its wheels
 
         GameObject root;
         readonly List<Object> createdAssets = new();    // meshes, materials, terrain data: destroyed on Clear
@@ -120,7 +115,6 @@ namespace Hotshot.Level
             ApplyAtmosphere();
             int start = NearestPoint(roads[0], Plan.WorldXZ(Plan.Start.Cell));
             PlaceSpawn(roads[0], start);
-            PlaceVehicle(roads[0], start);
 
             // Remove any leftover objects from a previous build, and hide all generated objects from the scene so they don't get saved.
             if (!Application.isPlaying) 
@@ -372,40 +366,6 @@ namespace Hotshot.Level
             playerSpawn.rotation = Quaternion.identity;
             //playerSpawn.position = transform.TransformPoint(mainRoad.Points[start] + Vector3.up);
             //playerSpawn.rotation = transform.rotation * Quaternion.LookRotation(Forward(mainRoad, start));
-        }
-
-        /// <summary>
-        /// The vehicle waits a little ahead of the player, pulled over on the right of the main road
-        /// and facing along it. The ground there is carved flat at the road's height (see
-        /// CarveRoads), so it doesn't tip. In play mode it spawns on the network from here when
-        /// the host starts.
-        /// </summary>
-        void PlaceVehicle(RoadShape mainRoad, int start)
-        {
-            if (vehicle == null)
-                return;
-
-            int i = Mathf.Min(start + VehicleAhead, mainRoad.Points.Length - 1);
-            var forward = Forward(mainRoad, i);
-            var right = new Vector3(forward.z, 0f, -forward.x);
-            var spot = mainRoad.Points[i] + right * (buildSettings.roadWidth * 0.5f + VehicleSideGap) + Vector3.up * VehicleDrop;
-
-            var position = transform.TransformPoint(spot);
-            var rotation = transform.rotation * Quaternion.LookRotation(forward);
-            vehicle.SetPositionAndRotation(position, rotation);
-
-            // The body has to move too: with interpolation on, physics copies the body's pose back onto
-            // the transform every frame. Velocity only applies to a dynamic body.
-            if (Application.isPlaying && vehicle.TryGetComponent<Rigidbody>(out var body))
-            {
-                body.position = position;
-                body.rotation = rotation;
-                if (!body.isKinematic)
-                {
-                    body.linearVelocity = Vector3.zero;
-                    body.angularVelocity = Vector3.zero;
-                }
-            }
         }
 
         /// <summary>The index of a road's sample nearest a world (x, z).</summary>

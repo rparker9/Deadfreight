@@ -690,6 +690,7 @@ MonoBehaviour:
   cameraDistance: 9
   steerMode: 0
   cameraSteerFullAngle: 60
+  cameraDrift: 0
   cameraDriftStartAngle: 60
   cameraDriftFullAngle: 110
 --- !u!1 &1773539614732770596
@@ -1124,6 +1125,7 @@ MonoBehaviour:
   cameraDistance: 9
   steerMode: 0
   cameraSteerFullAngle: 30
+  cameraDrift: 0
   cameraDriftStartAngle: 60
   cameraDriftFullAngle: 110
 --- !u!1 &3280107131184952551
@@ -1363,6 +1365,7 @@ GameObject:
   - component: {fileID: 5459021474432624935}
   - component: {fileID: 8915519870896995753}
   - component: {fileID: 1514210566166321082}
+  - component: {fileID: 6497121279037949932}
   m_Layer: 8
   m_Name: Vehicle
   m_TagString: Untagged
@@ -1697,6 +1700,36 @@ MonoBehaviour:
   maxPush: 0.3
   crumple: 0.4
   creaseSize: 0.15
+--- !u!114 &6497121279037949932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3430703773991628202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56ddf5f654806714c8af1ea09469ee9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hotshot.Vehicles::Hotshot.Vehicles.VehicleDrift
+  minSpeed: 8
+  sideThreshold: 0.25
+  rearGrip: 0.15
+  frontGrip: 0.35
+  gripOutTime: 0.15
+  gripReturnTime: 0.4
+  tightTurnRate: 85
+  wideTurnRate: 30
+  yawResponse: 240
+  slipAngle: 30
+  followGain: 3
+  maxFollowRate: 110
+  slideDrag: 0.2
+  endSpeed: 5
+  brakeEnds: 0.5
+  exitDriveAfter: 1.2
+  exitDriveSpeed: 2
+  exitDriveTime: 0.5
 --- !u!1 &3480582597879332454
 GameObject:
   m_ObjectHideFlags: 0

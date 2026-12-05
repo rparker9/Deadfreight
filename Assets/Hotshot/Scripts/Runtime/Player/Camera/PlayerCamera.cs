@@ -12,7 +12,8 @@ namespace Hotshot.Player
     ///   3. while aiming, slides onto the gun's sight line and zooms (the weapon's ADS Sight Position x/y and
     ///      ADS FOV Multiplier; PlayerWeaponPose keeps the gun itself where everyone sees it).
     /// Third person (some vehicle seats): behind a focus point along your aim, pulled in if something's in the
-    /// way. Switching between the two blends over View Blend Time.
+    /// way. Switching between the two blends over View Blend Time. While driving, PlayerDriveCamera adds FOV and a
+    /// tilt (shake, banking) on top: see SetDriveEffects.
     ///
     /// Shots and reach start from the same eyes (the EyePoint follows PlayerSightline); the aiming slide and head
     /// bob only move the camera. Owns the scene's fallback camera too (off while you have a player).
@@ -48,6 +49,10 @@ namespace Hotshot.Player
         // Cosmetic offset (head bob, landing dip), see SetViewOffset
         private Vector3 _viewOffset;
         private Quaternion _viewTilt = Quaternion.identity;
+
+        // Driving effects (PlayerDriveCamera): extra FOV, and a tilt applied to the third-person view
+        private float _driveFov;
+        private Quaternion _driveTilt = Quaternion.identity;
 
         // Third-person pose for this frame (set by SetThirdPerson every LateUpdate)
         private bool _thirdPerson;
@@ -134,6 +139,16 @@ namespace Hotshot.Player
         }
 
         /// <summary>
+        /// Speed effects from PlayerDriveCamera, set every frame before LateUpdate: degrees added to the FOV, and a
+        /// tilt (pitch, yaw, roll in degrees) on the third-person view for shake and banking. Zero = none.
+        /// </summary>
+        public void SetDriveEffects(float fovAdd, Vector3 tiltDegrees)
+        {
+            _driveFov = fovAdd;
+            _driveTilt = Quaternion.Euler(tiltDegrees);
+        }
+
+        /// <summary>
         /// Third person: the camera goes behind the focus point along your aim, pulled in if something is in
         /// the way. Call every LateUpdate while it should be active (PlayerRiding does, for third-person seats).
         /// </summary>
@@ -197,7 +212,7 @@ namespace Hotshot.Player
             if (_thirdPerson)
             {
                 targetPos = _thirdPersonPos;
-                targetRot = _thirdPersonRot;
+                targetRot = _thirdPersonRot * _driveTilt;
                 ads = 0f;
             }
             else
@@ -214,7 +229,8 @@ namespace Hotshot.Player
             }
 
             cam.SetPositionAndRotation(targetPos, targetRot);
-            playerCamera.fieldOfView = _baseFov * Mathf.Lerp(1f, CurrentAdsFov(), ads);
+            float fov = (_baseFov + _driveFov) * Mathf.Lerp(1f, CurrentAdsFov(), ads);
+            playerCamera.fieldOfView = Mathf.Clamp(fov, 1f, 170f);
         }
 
         /// <summary>First person: rig pose, moved to the eyes, plus the head bob offset and the sight-line slide.</summary>

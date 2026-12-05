@@ -11,12 +11,12 @@ namespace Hotshot.Player
         public Vector2 Move;      // WASD: walking, or throttle (y) and steer (x) when driving
         public Vector2 Look;      // mouse delta
         public bool Jump;         // held. Brake when driving
-        public bool Run;          // held (Shift). Handbrake / free look when driving
+        public bool Run;          // held (Shift). Drift when driving
         public bool Crouch;       // held
         public bool Interact;     // pressed this frame (E)
         public bool Throw;        // pressed this frame (Q)
         public bool Fire;         // held
-        public bool Aim;          // held
+        public bool Aim;          // held (right mouse). Free look when driving
         public bool Reload;       // pressed this frame
         public bool Headlights;   // pressed this frame (H). Headlights on/off when driving
         public bool Sidearm;      // pressed this frame (1). Sidearm in hand, or holster it

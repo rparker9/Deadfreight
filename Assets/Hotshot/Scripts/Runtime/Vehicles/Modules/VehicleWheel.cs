@@ -36,6 +36,8 @@ namespace Hotshot.Vehicles
         public float BrakeInput { get; set; }
         /// <summary>Handbrake amount 0..1: how much of its sideways grip this wheel has lost. Set by VehicleBrakes.</summary>
         public float HandbrakeInput { get; set; }
+        /// <summary>Share of sideways grip kept, 0..1 (1 = normal). Set by VehicleDrift; stays 1 without it.</summary>
+        public float SideGripScale { get; set; } = 1f;
 
         // ---- Read-only state ----
         public bool IsDriven => isDriven;
@@ -114,7 +116,7 @@ namespace Hotshot.Vehicles
             // The handbrake takes most of that grip away, so the wheel drifts.
             float driftGrip = Mathf.Lerp(1f, profile.driftGrip, HandbrakeInput);
             float sideNeeded = -sideSpeed * massShare / dt;
-            float sideMax = profile.lateralFriction * grip * driftGrip * Load;
+            float sideMax = profile.lateralFriction * grip * driftGrip * SideGripScale * Load;
             float sideForce = Mathf.Clamp(sideNeeded, -sideMax, sideMax);
 
             // Rolling: resist motion (+brake), but never push it backwards (clamped to what stops it).

@@ -125,6 +125,10 @@ namespace Hotshot.Vehicles
         {
             _rb.isKinematic = !IsServer;
             if (IsServer) _working = _netState.Value;
+
+            if (IsServer && !VehicleSpawn.HasSpawnFor(this))
+                Debug.LogWarning($"[Vehicle] {name}: no VehicleSpawn places this vehicle, so it starts wherever it sits in the scene. " +
+                                 "Add a VehicleSpawn under the PlayerSpawn and assign this vehicle.", this);
         }
 
         private void FixedUpdate()

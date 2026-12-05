@@ -219,6 +219,7 @@ GameObject:
   - component: {fileID: 1275136076742149325}
   - component: {fileID: 1225531027342097268}
   - component: {fileID: 1260412740578818392}
+  - component: {fileID: 6984045692238478296}
   - component: {fileID: 2878772368533645448}
   - component: {fileID: 6914431616087682025}
   m_Layer: 3
@@ -714,6 +715,66 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSeatController
   ShowTopMostFoldoutHeaderGroup: 1
   inputSendRate: 20
+--- !u!114 &6984045692238478296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754087115129105432}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 458e72c42f19c4e489802194eaa434cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hotshot.Player::Hotshot.Player.PlayerDriveCamera
+  topSpeedOverride: 40
+  speedSmoothing: 8
+  accelSmoothing: 4
+  fadeTime: 0.5
+  fovAtTopSpeed: 20
+  fovCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  overspeedFov: 1.5
+  accelFov: 0.8
+  accelFovLimits: {x: -4, y: 6}
+  maxFovAdd: 26
+  fovResponse: 6
+  pullBackAtTopSpeed: 1.2
+  dropAtTopSpeed: 0.35
+  accelLag: 0.12
+  accelLagLimits: {x: -0.6, y: 1.2}
+  shakeStart: 0.9
+  shakeAtTopSpeed: 0.35
+  skidShake: 0.05
+  shakeFrequency: 12
+  bankPerTurnRate: 0.04
+  maxBank: 3
+  bankResponse: 4
+  speedProfile: {fileID: 11400000, guid: 8b5af7542b84d8b448d2ed8b7710bb12, type: 2}
+  profileRange: {x: 0.6, y: 1.15}
+  profilePriority: 50
 --- !u!136 &2878772368533645448
 CapsuleCollider:
   m_ObjectHideFlags: 8
@@ -986,7 +1047,7 @@ Camera:
     height: 1
   near clip plane: 0.01
   far clip plane: 1000
-  field of view: 90
+  field of view: 70
   orthographic: 0
   orthographic size: 5
   m_Depth: -1

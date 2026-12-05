@@ -15,6 +15,9 @@ namespace Hotshot.Vehicles
     ///   - pressing W while rolling backward
     ///   - drifting and losing speed faster than Drift Brake Decel. There's no brake key for this: a driver
     ///     dabbing the brake mid-drift is faked from how quickly the car is actually slowing down.
+    ///   - drift button (VehicleDrift): a flash as the drift starts (a trail-brake dab to throw the weight
+    ///     forward), and short flickers when the driver swings the steering hard against the drift (a
+    ///     left-foot dab to adjust the angle). Faked too: it reads instantly to anyone watching.
     /// Nobody driving = off (a parked vehicle holds its brake, but there's no foot on the pedal).
     ///
     /// Headlights: on/off, toggled by the driver (VehicleSeating.ServerToggleHeadlights). Tail lights follow them.
@@ -39,6 +42,17 @@ namespace Hotshot.Vehicles
         [Tooltip("Once a drift turns them on, they stay on at least this long, so they don't flicker.")]
         [Unit("s")][SerializeField, Min(0f)] private float driftBrakeHold = 0.3f;
 
+        [Header("Drift button (VehicleDrift)")]
+        [Tooltip("Brake light flash (seconds) when a drift starts. 0 = none.")]
+        [Unit("s")][SerializeField, Min(0f)] private float driftEntryFlash = 0.3f;
+        [Tooltip("Steering swung against the drift at least this fast (full lock = 1, per second) flickers the brake lights. " +
+                 "Lower = flickers on gentler corrections.")]
+        [Unit("1/s")][SerializeField, Min(0.1f)] private float counterSteerRate = 4f;
+        [Tooltip("Length (seconds) of each counter-steer flicker.")]
+        [Unit("s")][SerializeField, Min(0f)] private float counterSteerFlicker = 0.12f;
+        [Tooltip("Minimum gap (seconds) between counter-steer flickers, so a sawing wheel blinks instead of staying lit.")]
+        [Unit("s")][SerializeField, Min(0f)] private float counterSteerGap = 0.25f;
+
         [Header("Emissive Materials")]
         [SerializeField] private Material[] emissives = new Material[0];
 
@@ -58,6 +72,10 @@ namespace Hotshot.Vehicles
         private float _lastSpeed;
         private float _speedLoss;        // smoothed, m/s²
         private float _driftHold;        // seconds left of drift brake lights
+        private VehicleDrift _drift;     // optional
+        private int _lastDriftDir;
+        private float _lastSteer;
+        private float _flickerGap;       // seconds until another counter-steer flicker is allowed
 
         public override int Order => VehicleModuleOrder.Lights;
 
@@ -66,6 +84,7 @@ namespace Hotshot.Vehicles
             _brakes = Vehicle.GetModule<VehicleBrakes>();
             if (_brakes == null)
                 Debug.LogError($"[VehicleLights] {Vehicle.name}: no VehicleBrakes, so drift braking can't show.", this);
+            _drift = Vehicle.GetModule<VehicleDrift>();   // optional: no drift button, no drift flashes
 
             _brakeFull = FullIntensities(brakeLights, nameof(brakeLights));
             _headFull = FullIntensities(headlights, nameof(headlights));
@@ -86,6 +105,31 @@ namespace Hotshot.Vehicles
         // SERVER
         // ============================================================
 
+        /// <summary>SERVER: brake-light dabs for the drift button: a flash on entry, flickers on hard counter-steer.</summary>
+        private void DriftButtonFlashes(in VehicleControls controls, float dt)
+        {
+            _flickerGap = Mathf.Max(0f, _flickerGap - dt);
+            if (_drift == null) return;
+
+            int dir = _drift.Direction;
+            if (dir != 0 && _lastDriftDir == 0)
+                _driftHold = Mathf.Max(_driftHold, driftEntryFlash);
+
+            if (dir != 0 && _lastDriftDir != 0 && dt > 0f)
+            {
+                // How fast the steering is moving against the drift (positive = countersteering).
+                float against = -(controls.Steer - _lastSteer) * dir / dt;
+                if (against > counterSteerRate && _flickerGap <= 0f)
+                {
+                    _driftHold = Mathf.Max(_driftHold, counterSteerFlicker);
+                    _flickerGap = counterSteerFlicker + counterSteerGap;
+                }
+            }
+
+            _lastDriftDir = dir;
+            _lastSteer = controls.Steer;
+        }
+
         /// <summary>SERVER: flip the headlights.</summary>
         public void ServerToggleHeadlights()
         {
@@ -105,6 +149,8 @@ namespace Hotshot.Vehicles
             _driftHold = drifting && _speedLoss > driftBrakeDecel
                 ? driftBrakeHold
                 : Mathf.Max(0f, _driftHold - dt);
+
+            DriftButtonFlashes(controls, dt);
 
             bool pedal = state.Brake > 0f                     // Space (VehicleBrakes ran before us)
                          || controls.Throttle < -0.01f         // reversing, or S against forward motion

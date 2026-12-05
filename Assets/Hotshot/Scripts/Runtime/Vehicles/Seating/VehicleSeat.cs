@@ -55,10 +55,12 @@ namespace Hotshot.Vehicles
         [SerializeField] private SteerMode steerMode = SteerMode.Camera;
         [Tooltip("Camera mode: how far (degrees) the camera must be off the vehicle's heading for full lock")]
         [Unit("°")][SerializeField] private float cameraSteerFullAngle = 30f;
-        [Tooltip("Camera mode: driving forward with the camera this far (degrees) off the vehicle's heading starts a drift, " +
-                 "as if the handbrake were pulled. Above 180 = never drift.")]
+        [Tooltip("Camera mode: the old Halo-style drift. Swinging the camera far off the vehicle's heading while driving forward " +
+                 "pulls the handbrake. Leave off when the vehicle has VehicleDrift (the drift button).")]
+        [SerializeField] private bool cameraDrift = false;
+        [Tooltip("Camera mode, Camera Drift on: the camera this far (degrees) off the vehicle's heading starts the drift...")]
         [Unit("°")][SerializeField] private float cameraDriftStartAngle = 60f;
-        [Tooltip("Camera mode: ...and this far is a full drift.")]
+        [Tooltip("Camera mode, Camera Drift on: ...and this far is a full drift. Must be above the start angle.")]
         [Unit("°")][SerializeField] private float cameraDriftFullAngle = 110f;
 
         // Public Accessors
@@ -70,6 +72,7 @@ namespace Hotshot.Vehicles
         public float CameraDistance => cameraDistance;
         public SteerMode Steering => steerMode;
         public float CameraSteerFullAngle => cameraSteerFullAngle;
+        public bool CameraDrift => cameraDrift;
         public float CameraDriftStartAngle => cameraDriftStartAngle;
         public float CameraDriftFullAngle => cameraDriftFullAngle;
 

@@ -26,6 +26,8 @@ namespace Hotshot.Player
         private Collider _capsule;
         private PlayerAim _aim;          // owner: aim relative to the seat
         private PlayerCamera _camera;    // owner: the third-person seat camera
+        private PlayerDriveCamera _driveCamera;   // owner: speed effects on the driver's camera (optional)
+        private bool _warnedNoDriveCamera;
 
         private VehicleSeating _vehicle;
         private Rigidbody _vehicleBody;
@@ -34,6 +36,8 @@ namespace Hotshot.Player
         // Owner: latest driver input, sent at inputSendRate
         private float _throttle, _steer;
         private bool _brake;
+        private bool _drift;            // arcade drift button held
+        private bool _warnedDriftAngles;
         private bool _freeLook;         // camera steering ignores the camera while held...
         private float _heldYaw;         // ...and holds this heading: the vehicle's when it was pressed
         private float _nextSendTime;
@@ -61,6 +65,7 @@ namespace Hotshot.Player
             _capsule = GetComponent<CapsuleCollider>();
             _aim = GetComponent<PlayerAim>();
             _camera = GetComponent<PlayerCamera>();
+            _driveCamera = GetComponent<PlayerDriveCamera>();
         }
 
         // ============================================================
@@ -74,12 +79,13 @@ namespace Hotshot.Player
         /// <param name="steer">The steer input, clamped between -1 and 1.</param>
         /// <param name="brake">Whether the brake is applied.</param>
         /// <param name="freeLook">While held, camera steering stops following the camera and holds the heading the vehicle had when it was pressed, so the player can look around.</param>
-        /// </summary>
-        public void SetDriverInput(float throttle, float steer, bool brake, bool freeLook)
+        /// <param name="drift">Arcade drift button held (VehicleDrift).</param>
+        public void SetDriverInput(float throttle, float steer, bool brake, bool freeLook, bool drift)
         {
             _throttle = Mathf.Clamp(throttle, -1f, 1f);
             _steer = Mathf.Clamp(steer, -1f, 1f);
             _brake = brake;
+            _drift = drift;
 
             if (freeLook && !_freeLook && _seat != null)
                 _heldYaw = TravelYaw();
@@ -113,14 +119,14 @@ namespace Hotshot.Player
             {
                 _nextSendTime = Time.unscaledTime + 1f / Mathf.Max(1f, inputSendRate);
                 float steer = ComputeSteer(out float drift);
-                DriverInputServerRpc(_throttle, steer, _brake, drift);
+                DriverInputServerRpc(_throttle, steer, _brake, drift, _drift);
             }
         }
 
         /// <summary>
         /// Keys: A/D as given, and no automatic drift.
         /// Camera (Halo-style): steer toward where the camera looks, reversed when backing up so the rear swings toward the camera.
-        /// Swinging the camera well past full lock while driving forward also drifts (<paramref name="drift"/>, 0 to 1),
+        /// With the seat's Camera Drift on, swinging the camera well past full lock while driving forward also drifts (<paramref name="drift"/>, 0 to 1),
         /// until the vehicle has swung round to face it.
         /// </summary>
         private float ComputeSteer(out float drift)
@@ -135,8 +141,16 @@ namespace Hotshot.Player
             float offset = Mathf.DeltaAngle(vehicleYaw, targetYaw);
             float steer = Mathf.Clamp(offset / Mathf.Max(1f, _seat.CameraSteerFullAngle), -1f, 1f);
 
-            if (_throttle > 0.01f && !_freeLook)
-                drift = Mathf.InverseLerp(_seat.CameraDriftStartAngle, _seat.CameraDriftFullAngle, Mathf.Abs(offset));
+            if (_seat.CameraDrift && _throttle > 0.01f && !_freeLook)
+            {
+                if (_seat.CameraDriftFullAngle > _seat.CameraDriftStartAngle)
+                    drift = Mathf.InverseLerp(_seat.CameraDriftStartAngle, _seat.CameraDriftFullAngle, Mathf.Abs(offset));
+                else if (!_warnedDriftAngles)
+                {
+                    _warnedDriftAngles = true;
+                    Debug.LogError($"[PlayerRiding] Seat '{_seat.name}': Camera Drift Full Angle must be above Start Angle. Camera drift is off.", _seat);
+                }
+            }
 
             return _throttle < -0.01f ? -steer : steer;
         }
@@ -156,7 +170,19 @@ namespace Hotshot.Player
             {
                 // Halo-style: free world-space orbit around the vehicle.
                 _aim.SetReference(null);
-                _camera.SetThirdPerson(_seat.CameraFocusPoint, _seat.CameraDistance, _vehicleBody);
+                Vector3 focus = _seat.CameraFocusPoint;
+                float distance = _seat.CameraDistance;
+                if (_driveCamera != null && _driveCamera.isActiveAndEnabled)
+                {
+                    focus += _driveCamera.FocusOffset;
+                    distance += _driveCamera.ExtraDistance;
+                }
+                else if (IsDriving && !_warnedNoDriveCamera)
+                {
+                    _warnedNoDriveCamera = true;
+                    Debug.LogWarning($"[PlayerRiding] {name}: no PlayerDriveCamera, so the driver's camera has no speed effects.", this);
+                }
+                _camera.SetThirdPerson(focus, distance, _vehicleBody);
             }
             else
             {
@@ -193,7 +219,7 @@ namespace Hotshot.Player
             if (_capsule != null) _capsule.enabled = false;
             if (IsOwner && _motor != null) _motor.enabled = false;
             _throttle = _steer = 0f;
-            _brake = _freeLook = false;
+            _brake = _freeLook = _drift = false;
 
             // Third person starts behind the vehicle, looking slightly down.
             if (IsOwner && _aim != null && _seat.ThirdPerson)

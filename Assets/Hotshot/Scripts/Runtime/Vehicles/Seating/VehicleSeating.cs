@@ -26,6 +26,7 @@ namespace Hotshot.Vehicles
         private const ulong Empty = ulong.MaxValue;
         private Vehicle _vehicle;
         private VehicleControls _driverControls;
+        private bool _warnedNoDrift;
 
         public VehicleSeat GetSeat(int index) => index >= 0 && index < seats.Length ? seats[index] : null;
 
@@ -103,11 +104,17 @@ namespace Hotshot.Vehicles
         }
 
         /// <summary>Driver input from the driver's machine (the Player's PlayerRiding). Ignored unless that client is in a driver seat.</summary>
-        public void ServerDriverInput(ulong clientId, float throttle, float steer, bool brake, float handbrake)
+        public void ServerDriverInput(ulong clientId, float throttle, float steer, bool brake, float handbrake, bool drift)
         {
             if (!RequireServer()) return;
             if (!IsDriver(clientId)) return;
-            _driverControls = new VehicleControls(throttle, steer, brake ? 1f : 0f, handbrake);
+            _driverControls = new VehicleControls(throttle, steer, brake ? 1f : 0f, handbrake, drift);
+
+            if (drift && !_warnedNoDrift && _vehicle.GetModule<VehicleDrift>() == null)
+            {
+                _warnedNoDrift = true;
+                Debug.LogWarning($"[VehicleSeating] {name}: the drift button was pressed but there's no VehicleDrift module, so nothing happens. Add one to the vehicle.", this);
+            }
         }
 
         /// <summary>Headlight toggle from the driver's machine. Ignored unless that client is in a driver seat.</summary>

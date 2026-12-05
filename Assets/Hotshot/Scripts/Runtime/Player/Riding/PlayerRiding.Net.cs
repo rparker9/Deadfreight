@@ -17,10 +17,10 @@ namespace Hotshot.Player
         // ============================================================
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
-        private void DriverInputServerRpc(float throttle, float steer, bool brake, float handbrake)
+        private void DriverInputServerRpc(float throttle, float steer, bool brake, float handbrake, bool drift)
         {
             if (_vehicle != null)
-                _vehicle.ServerDriverInput(OwnerClientId, throttle, steer, brake, handbrake);
+                _vehicle.ServerDriverInput(OwnerClientId, throttle, steer, brake, handbrake, drift);
         }
 
         [Rpc(SendTo.Server)]

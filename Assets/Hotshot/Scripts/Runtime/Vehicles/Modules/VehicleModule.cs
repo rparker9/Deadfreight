@@ -42,6 +42,7 @@ namespace Hotshot.Vehicles
         public const int Steering = 100;
         public const int Power = 200;
         public const int Brakes = 300;
+        public const int Drift = 350;    // after brakes, before the wheels apply their forces
         public const int Wheels = 400;
         public const int Lights = 500;   // after everything that decides how the vehicle is driven
         public const int Audio = 600;
